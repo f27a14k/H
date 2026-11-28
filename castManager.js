@@ -1,21 +1,25 @@
-// โมดูลที่ 3: CastManager (ผู้จัดการวงจรชีวิตตัวละคร เข้ามา-จากไป)
+// โมดูลที่ 3: CastManager (ผู้จัดการวงจรชีวิตตัวละครและการสลับมุมมอง)
 const CastManager = {
-    updateCastLifecycle(chapterNum, characters) {
-        characters.forEach(char => {
-            if (chapterNum >= char.joinCh && chapterNum < char.leaveCh) {
-                char.status = 'active';
-            } else if (chapterNum >= char.leaveCh) {
-                char.status = 'departed';
-            } else {
-                char.status = 'waiting';
-            }
-        });
+    getCharactersForCurrentChapter() {
+        const story = WorldState.currentStoryData;
+        const ch = WorldState.currentChapter;
+        return story.characters.map(char => {
+            const isPresent = char.activeChapters.includes(ch);
+            const hasAppearedBefore = char.activeChapters.some(c => c <= ch);
+            return {
+                ...char,
+                status: isPresent ? 'active' : (hasAppearedBefore ? 'departed' : 'upcoming')
+            };
+        }).filter(c => c.status !== 'upcoming');
+    },
 
-        // หากตัวละครที่ผู้ฟังกำลังเลือกอยู่เกิดจากไป ให้ย้ายกล้องไปที่ตัวละครหลักหรือผู้เล่าเรื่องอัตโนมัติ
-        const currentChar = characters.find(c => c.id === WorldState.activePOV);
-        if (currentChar && currentChar.status === 'departed') {
+    validateActivePOV() {
+        if (WorldState.activePOV === 'narrator') return;
+        const chars = this.getCharactersForCurrentChapter();
+        const current = chars.find(c => c.id === WorldState.activePOV);
+        // หากตัวละครที่ฟังอยู่เดินออกจากเหตุการณ์ไปแล้ว ให้ส่งไม้ต่อกลับไปที่ผู้เล่าเรื่องหลักอัตโนมัติ
+        if (!current || current.status !== 'active') {
             WorldState.activePOV = 'narrator';
-            PlayerUI.setStatus(`⚠️ ${currentChar.name} แยกตัวออกจากเหตุการณ์แล้ว ระบบย้ายมุมมองกลับมาที่ผู้เล่าเรื่องหลัก`);
         }
     }
 };

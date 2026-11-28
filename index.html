@@ -3,20 +3,17 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>BobStory Master v8 - ระบบนิเวศเรื่องเล่า 4 นาที</title>
+    <title>BobStory - ระบบนิเวศเรื่องเล่าหลากแนวกำหนดชะตา</title>
     <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600&display=swap" rel="stylesheet">
     <style>
         :root {
             --bg-dark: #0b0d10;
-            --surface: #14171d;
-            --surface-light: #1e222b;
+            --card-bg: #14171e;
             --accent: #e63946;
-            --accent-soft: rgba(230, 57, 70, 0.15);
-            --gold: #ffb703;
-            --cyan: #4cc9f0;
-            --text-main: #f1faee;
-            --text-dim: #94a3b8;
-            --border: #282e3a;
+            --accent-glow: rgba(230, 57, 70, 0.25);
+            --text-main: #f8f9fa;
+            --text-muted: #94a3b8;
+            --border-color: #262b36;
         }
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Prompt', sans-serif; }
         body {
@@ -25,237 +22,332 @@
             display: flex;
             justify-content: center;
             min-height: 100vh;
-            padding: 12px;
+            padding: 16px;
+            transition: background-color 0.4s ease;
         }
-        .app-shell {
+        .app-container {
             width: 100%;
-            max-width: 540px;
-            background: var(--surface);
-            border: 1px solid var(--border);
-            border-radius: 20px;
-            display: flex;
-            flex-direction: column;
+            max-width: 520px;
+            background: var(--card-bg);
+            border-radius: 24px;
+            border: 1px solid var(--border-color);
             overflow: hidden;
             box-shadow: 0 12px 40px rgba(0,0,0,0.85);
+            display: flex;
+            flex-direction: column;
+            position: relative;
         }
-        /* Top Bar & Progress */
-        .top-bar {
-            padding: 14px 18px;
-            background: #0f1116;
-            border-bottom: 1px solid var(--border);
+
+        /* Genre Selection Lobby */
+        .genre-lobby {
+            position: absolute;
+            inset: 0;
+            background: var(--card-bg);
+            z-index: 50;
+            padding: 24px 20px;
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+        }
+        .genre-lobby.hidden { display: none; }
+        .lobby-header { text-align: center; margin-bottom: 20px; }
+        .lobby-title { font-size: 1.4rem; font-weight: 600; color: var(--text-main); margin-bottom: 6px; }
+        .lobby-sub { font-size: 0.85rem; color: var(--text-muted); }
+        .genre-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            flex: 1;
+        }
+        .genre-card {
+            background: #1a1e27;
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 16px 14px;
+            cursor: pointer;
+            transition: all 0.25s;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+        .genre-card:hover { transform: translateY(-3px); border-color: var(--card-accent, #e63946); box-shadow: 0 6px 20px rgba(0,0,0,0.4); }
+        .genre-icon { font-size: 1.8rem; margin-bottom: 8px; }
+        .genre-name { font-size: 0.95rem; font-weight: 600; color: #fff; margin-bottom: 4px; }
+        .genre-desc { font-size: 0.75rem; color: var(--text-muted); line-height: 1.4; }
+
+        /* Top Header */
+        .header {
+            padding: 14px 20px;
+            background: #101218;
+            border-bottom: 1px solid var(--border-color);
             display: flex;
             justify-content: space-between;
             align-items: center;
         }
-        .brand { font-weight: 600; color: var(--accent); font-size: 1.05rem; letter-spacing: 0.5px; }
-        .arc-meta { font-size: 0.78rem; color: var(--gold); background: rgba(255, 183, 3, 0.1); padding: 4px 10px; border-radius: 12px; border: 1px solid rgba(255, 183, 3, 0.25); }
-        
-        .progress-track { height: 4px; background: #1e222b; width: 100%; }
-        .progress-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--gold)); width: 16.6%; transition: width 0.4s ease; }
+        .brand-group { display: flex; align-items: center; gap: 10px; }
+        .btn-back-genre {
+            background: #1e232e;
+            border: 1px solid var(--border-color);
+            color: var(--text-muted);
+            padding: 5px 10px;
+            border-radius: 10px;
+            font-size: 0.75rem;
+            cursor: pointer;
+        }
+        .btn-back-genre:hover { color: #fff; border-color: var(--accent); }
+        .genre-badge {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--accent);
+            background: rgba(255,255,255,0.05);
+            padding: 4px 10px;
+            border-radius: 12px;
+            border: 1px solid var(--accent);
+        }
+
+        /* Progress Bar */
+        .progress-wrap { background: #1c202a; height: 4px; width: 100%; }
+        .progress-fill { background: var(--accent); height: 100%; width: 16.6%; transition: width 0.4s ease, background-color 0.4s ease; }
 
         /* Interactive Timeline Graph */
-        .timeline-panel {
-            padding: 12px 16px;
-            background: #11141a;
-            border-bottom: 1px solid var(--border);
+        .timeline-section {
+            padding: 12px 20px;
+            background: #11141b;
+            border-bottom: 1px solid var(--border-color);
         }
         .timeline-header {
             display: flex;
             justify-content: space-between;
             font-size: 0.75rem;
-            color: var(--text-dim);
-            margin-bottom: 8px;
+            color: var(--text-muted);
+            margin-bottom: 10px;
         }
-        .timeline-nodes {
+        .timeline-track {
             display: flex;
-            gap: 6px;
-            overflow-x: auto;
-            padding-bottom: 4px;
+            justify-content: space-between;
+            align-items: center;
+            position: relative;
+            padding: 4px 0;
         }
-        .t-node {
-            flex: 1;
-            min-width: 68px;
-            background: var(--surface-light);
-            border: 1px solid var(--border);
-            border-radius: 10px;
-            padding: 6px 4px;
-            text-align: center;
-            cursor: pointer;
-            transition: 0.2s;
-            opacity: 0.45;
+        .timeline-line {
+            position: absolute;
+            top: 50%;
+            left: 12px;
+            right: 12px;
+            height: 2px;
+            background: #2a303d;
+            z-index: 1;
         }
-        .t-node.unlocked { opacity: 1; }
-        .t-node.active { border-color: var(--gold); background: rgba(255, 183, 3, 0.12); }
-        .t-time { font-size: 0.72rem; font-weight: 600; color: var(--cyan); }
-        .t-phase { font-size: 0.65rem; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-
-        /* POV Switcher (3rd Person Primary + Character Alternatives) */
-        .pov-section {
-            padding: 12px 16px;
-            background: #13161d;
-            border-bottom: 1px solid var(--border);
-        }
-        .pov-label { font-size: 0.75rem; color: var(--text-dim); margin-bottom: 8px; display: flex; justify-content: space-between; }
-        .pov-grid {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 6px;
-        }
-        .pov-chip {
-            padding: 7px 12px;
-            border-radius: 10px;
-            border: 1px solid var(--border);
-            background: var(--surface-light);
-            color: var(--text-main);
-            font-size: 0.8rem;
-            cursor: pointer;
-            transition: 0.2s;
+        .time-node {
+            position: relative;
+            z-index: 2;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            background: #1a1e27;
+            border: 2px solid #2a303d;
+            color: var(--text-muted);
+            font-size: 0.75rem;
+            font-weight: 600;
             display: flex;
             align-items: center;
-            gap: 5px;
+            justify-content: center;
+            cursor: pointer;
+            transition: 0.2s;
         }
-        .pov-chip.primary-narrator { border-color: rgba(76, 201, 240, 0.4); }
-        .pov-chip.active { background: var(--accent); border-color: var(--accent); color: white; font-weight: 500; }
-        .pov-chip.departed { opacity: 0.4; text-decoration: line-through; cursor: not-allowed; }
+        .time-node.unlocked { border-color: var(--accent); color: #fff; }
+        .time-node.active {
+            background: var(--accent);
+            color: #fff;
+            box-shadow: 0 0 12px var(--accent-glow);
+            transform: scale(1.15);
+        }
+        .time-node.locked { opacity: 0.4; cursor: not-allowed; }
 
-        /* Story Reader (4-Act Pacing) */
-        .reader-container {
-            padding: 18px 20px;
+        /* POV Switcher */
+        .pov-section {
+            padding: 10px 20px;
+            background: #14171e;
+            border-bottom: 1px solid var(--border-color);
+        }
+        .pov-label { font-size: 0.75rem; color: var(--text-muted); margin-bottom: 8px; }
+        .pov-list { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
+        .pov-chip {
+            padding: 6px 12px;
+            border-radius: 20px;
+            border: 1px solid var(--border-color);
+            background: #1a1e27;
+            color: var(--text-muted);
+            font-size: 0.8rem;
+            white-space: nowrap;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .pov-chip.active {
+            background: var(--accent);
+            color: #fff;
+            border-color: var(--accent);
+            font-weight: 500;
+        }
+        .pov-chip.departed {
+            opacity: 0.45;
+            text-decoration: line-through;
+            cursor: not-allowed;
+        }
+
+        /* Story Reader */
+        .story-stage {
+            padding: 20px;
             flex: 1;
             overflow-y: auto;
-            max-height: 360px;
-            line-height: 1.85;
-            font-size: 0.98rem;
+            max-height: 340px;
         }
-        .chapter-heading {
-            font-size: 1.1rem;
-            font-weight: 600;
-            color: var(--gold);
-            margin-bottom: 4px;
-        }
-        .psych-badge {
-            display: inline-block;
-            font-size: 0.72rem;
-            background: var(--accent-soft);
-            color: #ff8fa3;
-            padding: 2px 10px;
-            border-radius: 8px;
-            margin-bottom: 14px;
-            border: 1px solid rgba(230, 57, 70, 0.3);
-        }
-        .story-para {
-            margin-bottom: 14px;
-            padding: 8px 10px;
-            border-radius: 8px;
-            transition: background 0.3s;
-            color: #e2e8f0;
-        }
-        .story-para.speaking {
-            background: rgba(255, 183, 3, 0.12);
-            border-left: 3px solid var(--gold);
-            color: #ffffff;
-        }
-        .char-ref { color: var(--cyan); font-weight: 500; }
-        .hook-tag { font-size: 0.7rem; color: var(--text-dim); display: block; margin-bottom: 2px; text-transform: uppercase; letter-spacing: 0.5px; }
-
-        /* Audio & Controls */
-        .control-dock {
-            padding: 14px 16px;
-            background: #0f1116;
-            border-top: 1px solid var(--border);
+        .chapter-meta {
             display: flex;
-            flex-direction: column;
-            gap: 10px;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+        .chapter-title { font-size: 1.05rem; font-weight: 600; color: #fff; }
+        .chapter-time { font-size: 0.75rem; color: var(--accent); background: rgba(255,255,255,0.06); padding: 3px 8px; border-radius: 8px; }
+        .paragraph-block {
+            margin-bottom: 14px;
+            line-height: 1.85;
+            font-size: 0.96rem;
+            color: #e2e8f0;
+            padding: 8px 12px;
+            border-radius: 10px;
+            transition: background 0.3s;
+        }
+        .paragraph-block.reading-now {
+            background: rgba(255, 255, 255, 0.06);
+            border-left: 3px solid var(--accent);
+        }
+        .char-ref { color: #38bdf8; font-weight: 500; }
+
+        /* Controls Footer */
+        .controls-footer {
+            padding: 14px 20px;
+            background: #101218;
+            border-top: 1px solid var(--border-color);
         }
         .audio-row {
             display: flex;
             gap: 8px;
-            align-items: center;
+            margin-bottom: 10px;
         }
-        .btn-ctrl {
+        .btn-tool {
             flex: 1;
-            padding: 9px 10px;
-            border-radius: 10px;
-            border: 1px solid var(--border);
-            background: var(--surface-light);
-            color: var(--text-main);
-            font-size: 0.82rem;
-            cursor: pointer;
-            text-align: center;
-            transition: 0.2s;
-        }
-        .btn-ctrl.active-audio { background: #1d3557; border-color: var(--cyan); color: var(--cyan); }
-        .btn-ctrl.active-auto { background: rgba(255, 183, 3, 0.18); border-color: var(--gold); color: var(--gold); }
-        
-        .btn-main-action {
-            width: 100%;
-            padding: 13px;
+            padding: 9px;
             border-radius: 12px;
-            border: none;
-            background: linear-gradient(135deg, #e63946, #9d0208);
-            color: white;
-            font-size: 0.95rem;
-            font-weight: 600;
+            border: 1px solid var(--border-color);
+            background: #1a1e27;
+            color: #fff;
+            font-size: 0.8rem;
             cursor: pointer;
-            box-shadow: 0 4px 15px rgba(230, 57, 70, 0.35);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
         }
-        .btn-main-action.new-story { background: linear-gradient(135deg, #0077b6, #023e8a); box-shadow: 0 4px 15px rgba(0, 119, 182, 0.35); }
-        .status-footer { font-size: 0.72rem; color: var(--text-dim); text-align: center; }
+        .btn-tool.active { border-color: var(--accent); background: rgba(255,255,255,0.08); color: var(--accent); }
+        .nav-row {
+            display: flex;
+            gap: 10px;
+        }
+        .btn-next {
+            flex: 2;
+            padding: 13px;
+            border-radius: 14px;
+            border: none;
+            background: var(--accent);
+            color: #fff;
+            font-weight: 600;
+            font-size: 0.95rem;
+            cursor: pointer;
+            box-shadow: 0 4px 15px var(--accent-glow);
+        }
+        .btn-auto {
+            flex: 1;
+            padding: 13px 10px;
+            border-radius: 14px;
+            border: 1px solid var(--border-color);
+            background: #1a1e27;
+            color: var(--text-muted);
+            font-size: 0.82rem;
+            font-weight: 500;
+            cursor: pointer;
+        }
+        .btn-auto.on { border-color: #10b981; color: #10b981; background: rgba(16, 185, 129, 0.1); }
     </style>
 </head>
 <body>
 
-<div class="app-shell">
-    <!-- Top Header -->
-    <div class="top-bar">
-        <div class="brand">🎙️ BOBSTORY v8</div>
-        <div class="arc-meta" id="arc-name">กำลังโหลดเส้นเรื่อง...</div>
+<div class="app-container">
+    <!-- หน้าเลือกแนวเรื่อง (Multi-Genre Lobby) -->
+    <div class="genre-lobby" id="genre-lobby">
+        <div class="lobby-header">
+            <div class="lobby-title">🎙️ BOBSTORY</div>
+            <div class="lobby-sub">เลือกแนวเรื่องที่คุณอยากฟังและติดตามในคืนนี้</div>
+        </div>
+        <div class="genre-grid" id="genre-grid">
+            <!-- การ์ดแนวเรื่องจะถูกสร้างจาก storyBlueprint.js -->
+        </div>
     </div>
-    <div class="progress-track"><div class="progress-fill" id="progress-bar"></div></div>
 
-    <!-- Interactive Timeline Graph -->
-    <div class="timeline-panel">
+    <!-- ส่วนหัวเมื่อเข้าสู่หน้าฟังเรื่องเล่า -->
+    <div class="header">
+        <div class="brand-group">
+            <button class="btn-back-genre" onclick="PlayerUI.openLobby()">☰ เปลี่ยนแนว</button>
+            <span class="genre-badge" id="current-genre-badge">👻 สยองขวัญ</span>
+        </div>
+        <span style="font-size: 0.78rem; color: var(--text-muted);" id="chapter-counter">บทที่ 1 / 6</span>
+    </div>
+    <div class="progress-wrap"><div class="progress-fill" id="progress-fill"></div></div>
+
+    <!-- กราฟไทม์ไลน์ตัวละคร -->
+    <div class="timeline-section">
         <div class="timeline-header">
-            <span>📈 กราฟไทม์ไลน์ (กดย้อนฟังช่วงเวลาได้)</span>
-            <span id="est-duration">⏱️ ~4 นาที / บท</span>
+            <span>📍 กราฟไทม์ไลน์ (แตะจุดเวลาเพื่อย้อนฟัง)</span>
+            <span id="cast-count-label">ตัวละครในฉาก: 3 คน</span>
         </div>
-        <div class="timeline-nodes" id="timeline-nodes"></div>
+        <div class="timeline-track" id="timeline-track">
+            <div class="timeline-line"></div>
+            <!-- จุดบทที่ 1-6 จะถูกสร้างอัตโนมัติ -->
+        </div>
     </div>
 
-    <!-- POV Switcher -->
+    <!-- สลับมุมมองตัวละคร -->
     <div class="pov-section">
-        <div class="pov-label">
-            <span>👁️ เลือกมุมมองการรับฟัง</span>
-            <span id="cast-count">ในฉาก: 3 คน</span>
+        <div class="pov-label" id="pov-hint">กำลังฟัง: ผู้เล่าเรื่องหลัก (ภาพรวมเหตุการณ์)</div>
+        <div class="pov-list" id="pov-list">
+            <!-- ปุ่มมุมมองจะถูกสร้างอัตโนมัติ -->
         </div>
-        <div class="pov-grid" id="pov-grid"></div>
     </div>
 
-    <!-- Story Reader -->
-    <div class="reader-container" id="reader-box"></div>
+    <!-- พื้นที่อ่านเนื้อเรื่อง 4 องก์ -->
+    <div class="story-stage" id="story-stage">
+        <!-- เนื้อเรื่อง 4 ย่อหน้า (~4 นาที) -->
+    </div>
 
-    <!-- Bottom Controls -->
-    <div class="control-dock">
+    <!-- แผงควบคุมด้านล่าง -->
+    <div class="controls-footer">
         <div class="audio-row">
-            <button class="btn-ctrl" id="btn-tts" onclick="PlayerUI.toggleTTS()">🔊 อ่านบทนี้</button>
-            <button class="btn-ctrl" id="btn-ambient" onclick="PlayerUI.toggleAmbient()">🌧️ ซาวด์บรรยากาศ</button>
-            <button class="btn-ctrl" id="btn-autoplay" onclick="PlayerUI.toggleAutoPlay()">🔄 Auto: ปิด</button>
+            <button class="btn-tool" id="btn-tts" onclick="PlayerUI.toggleTTS()">🔊 อ่านออกเสียง</button>
+            <button class="btn-tool" id="btn-ambient" onclick="PlayerUI.toggleAmbient()">🌧️ ซาวด์บรรยากาศ</button>
         </div>
-        <button class="btn-main-action" id="btn-next" onclick="PlayerUI.nextChapter()">ฟังบทถัดไป (4 นาที) ➔</button>
-        <div class="status-footer" id="status-text">พร้อมเล่าเรื่องตามหลักจิตวิทยา 6 บท</div>
+        <div class="nav-row">
+            <button class="btn-auto" id="btn-auto" onclick="PlayerUI.toggleAutoPlay()">🔄 Auto: ปิด</button>
+            <button class="btn-next" id="btn-next" onclick="PlayerUI.nextChapter()">ฟังบทถัดไป ➔</button>
+        </div>
     </div>
 </div>
 
-<!-- โหลดโมดูลแยกอิสระทั้ง 4 ส่วน -->
+<!-- โหลดโมดูลทั้ง 4 ส่วนตามสถาปัตยกรรม -->
 <script src="js/worldState.js"></script>
 <script src="js/storyBlueprint.js"></script>
 <script src="js/castManager.js"></script>
 <script src="js/playerUI.js"></script>
-<script>
-    window.addEventListener('DOMContentLoaded', () => {
-        WorldState.initNewStory();
-        PlayerUI.renderAll();
-    });
-</script>
+
 </body>
 </html>

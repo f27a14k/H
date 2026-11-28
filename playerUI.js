@@ -1,70 +1,146 @@
-// โมดูลที่ 4: PlayerUI & AudioEngine (หน้าจอ กราฟไทม์ไลน์ และระบบเสียง)
+// โมดูลที่ 4: PlayerUI & AudioEngine (หน้าจอ กราฟไทม์ไลน์ เสียงบรรยากาศ และ Auto-Play)
 const PlayerUI = {
-    isSpeaking: false,
-    isAmbientOn: false,
+    isTTSPlaying: false,
+    isAmbientPlaying: false,
     isAutoPlay: false,
     autoTimer: null,
     audioCtx: null,
     ambientNode: null,
 
-    renderAll() {
-        document.getElementById('arc-name').innerText = WorldState.arcTitle;
-        const pct = (WorldState.viewingChapter / WorldState.maxChapters) * 100;
-        document.getElementById('progress-bar').style.width = `${pct}%`;
+    init() {
+        this.renderGenreLobby();
+    },
 
+    renderGenreLobby() {
+        const grid = document.getElementById('genre-grid');
+        grid.innerHTML = '';
+        StoryBlueprint.genres.forEach(g => {
+            const card = document.createElement('div');
+            card.className = 'genre-card';
+            card.style.setProperty('--card-accent', g.color);
+            card.innerHTML = `
+                <div>
+                    <div class="genre-icon">${g.icon}</div>
+                    <div class="genre-name">${g.name}</div>
+                </div>
+                <div class="genre-desc">${g.desc}</div>
+            `;
+            card.onclick = () => this.selectGenre(g.key);
+            grid.appendChild(card);
+        });
+    },
+
+    openLobby() {
+        this.stopTTS();
+        this.stopAutoPlay();
+        document.getElementById('genre-lobby').classList.remove('hidden');
+    },
+
+    selectGenre(genreKey) {
+        const genreMeta = StoryBlueprint.genres.find(g => g.key === genreKey);
+        document.documentElement.style.setProperty('--accent', genreMeta.color);
+        document.documentElement.style.setProperty('--accent-glow', genreMeta.glow);
+        document.getElementById('current-genre-badge').innerText = `${genreMeta.icon} ${genreMeta.name.split(' ')[0]}`;
+        
+        WorldState.initGenre(genreKey);
+        document.getElementById('genre-lobby').classList.add('hidden');
+        this.renderAll();
+    },
+
+    renderAll() {
+        CastManager.validateActivePOV();
+        const ch = WorldState.currentChapter;
+        const story = WorldState.currentStoryData;
+        const chData = story.chapters[ch];
+
+        // อัปเดตแถบความคืบหน้า
+        document.getElementById('chapter-counter').innerText = `บทที่ ${ch} / 6`;
+        document.getElementById('progress-fill').style.width = `${(ch / 6) * 100}%`;
+
+        // วาดกราฟไทม์ไลน์
         this.renderTimeline();
-        this.renderPOVButtons();
-        this.renderStoryContent();
-        this.updateNextButton();
+
+        // วาดปุ่มสลับมุมมองตัวละคร
+        this.renderPOVList();
+
+        // แสดงเนื้อเรื่อง 4 องก์
+        const stage = document.getElementById('story-stage');
+        const paragraphs = chData[WorldState.activePOV] || chData.narrator;
+        
+        let html = `
+            <div class="chapter-meta">
+                <div class="chapter-title">${chData.title}</div>
+                <div class="chapter-time">🕒 ${chData.time}</div>
+            </div>
+        `;
+        paragraphs.forEach((p, idx) => {
+            html += `<div class="paragraph-block" id="para-${idx}">${p}</div>`;
+        });
+        stage.innerHTML = html;
+        stage.scrollTop = 0;
+
+        // อัปเดตปุ่มถัดไป
+        const btnNext = document.getElementById('btn-next');
+        if (ch < 6) {
+            btnNext.innerText = 'ฟังบทถัดไป ➔';
+        } else {
+            btnNext.innerText = 'จบเรื่องแล้ว • สุ่มเรื่องใหม่ในแนวนี้ ↻';
+        }
     },
 
     renderTimeline() {
-        const container = document.getElementById('timeline-nodes');
-        container.innerHTML = '';
-        StoryBlueprint.phases.forEach(p => {
-            const isUnlocked = p.num <= WorldState.currentChapter;
-            const isActive = p.num === WorldState.viewingChapter;
+        const track = document.getElementById('timeline-track');
+        track.innerHTML = '<div class="timeline-line"></div>';
+        for (let i = 1; i <= 6; i++) {
             const node = document.createElement('div');
-            node.className = `t-node ${isUnlocked ? 'unlocked' : ''} ${isActive ? 'active' : ''}`;
-            node.innerHTML = `<div class="t-time">${p.time}</div><div class="t-phase">บท ${p.num}: ${p.name}</div>`;
-            if (isUnlocked) {
-                node.onclick = () => {
+            node.className = 'time-node';
+            if (i === WorldState.currentChapter) node.classList.add('active');
+            else if (i <= WorldState.maxUnlockedChapter) node.classList.add('unlocked');
+            else node.classList.add('locked');
+
+            node.innerText = i;
+            node.onclick = () => {
+                if (WorldState.jumpToChapter(i)) {
                     this.stopTTS();
-                    WorldState.viewingChapter = p.num;
                     this.renderAll();
-                };
-            }
-            container.appendChild(node);
-        });
+                }
+            };
+            track.appendChild(node);
+        }
     },
 
-    renderPOVButtons() {
-        const grid = document.getElementById('pov-grid');
-        grid.innerHTML = '';
+    renderPOVList() {
+        const list = document.getElementById('pov-list');
+        list.innerHTML = '';
+        const chars = CastManager.getCharactersForCurrentChapter();
+        const activeCount = chars.filter(c => c.status === 'active').length;
+        document.getElementById('cast-count-label').innerText = `ตัวละครในฉาก: ${activeCount} คน`;
 
-        // 1. ผู้เล่าเรื่องบุคคลที่ 3 (หลัก)
-        const navBtn = document.createElement('button');
-        navBtn.className = `pov-chip primary-narrator ${WorldState.activePOV === 'narrator' ? 'active' : ''}`;
-        navBtn.innerHTML = `🎙️ ผู้เล่าเรื่อง (บุคคลที่ 3)`;
-        navBtn.onclick = () => this.switchPOV('narrator');
-        grid.appendChild(navBtn);
+        // ปุ่มผู้เล่าเรื่องหลัก (บุคคลที่ 3)
+        const navChip = document.createElement('div');
+        navChip.className = `pov-chip ${WorldState.activePOV === 'narrator' ? 'active' : ''}`;
+        navChip.innerText = '🎙️ ผู้เล่าเรื่อง (ภาพรวม)';
+        navChip.onclick = () => this.switchPOV('narrator');
+        list.appendChild(navChip);
 
-        // 2. ตัวละครในเหตุการณ์ (ทางเลือก)
-        let activeCount = 0;
-        WorldState.characters.forEach(c => {
-            if (c.status === 'active') activeCount++;
-            if (c.status === 'waiting') return;
-
-            const btn = document.createElement('button');
-            const isDeparted = c.status === 'departed';
-            btn.className = `pov-chip ${WorldState.activePOV === c.id ? 'active' : ''} ${isDeparted ? 'departed' : ''}`;
-            btn.innerHTML = isDeparted ? `👤 ${c.name} (จากไปแล้ว)` : `👤 ${c.name}`;
-            if (!isDeparted) {
-                btn.onclick = () => this.switchPOV(c.id);
+        // ปุ่มตัวละครในเหตุการณ์
+        chars.forEach(c => {
+            const chip = document.createElement('div');
+            chip.className = `pov-chip ${WorldState.activePOV === c.id ? 'active' : ''} ${c.status === 'departed' ? 'departed' : ''}`;
+            chip.innerText = c.status === 'departed' ? `${c.name} (จากไปแล้ว)` : `👤 ${c.name}`;
+            if (c.status === 'active') {
+                chip.onclick = () => this.switchPOV(c.id);
             }
-            grid.appendChild(btn);
+            list.appendChild(chip);
         });
-        document.getElementById('cast-count').innerText = `ตัวละครในฉาก: ${activeCount} คน`;
+
+        const hint = document.getElementById('pov-hint');
+        if (WorldState.activePOV === 'narrator') {
+            hint.innerText = 'กำลังฟัง: ผู้เล่าเรื่องหลัก (มองเห็นทุกเหตุการณ์พร้อมกัน)';
+        } else {
+            const activeChar = chars.find(c => c.id === WorldState.activePOV);
+            hint.innerText = `กำลังเจาะลึกมุมมองของ: ${activeChar ? activeChar.name : ''}`;
+        }
     },
 
     switchPOV(povId) {
@@ -73,62 +149,22 @@ const PlayerUI = {
         this.renderAll();
     },
 
-    renderStoryContent() {
-        const box = document.getElementById('reader-box');
-        const chData = WorldState.timelineData[WorldState.viewingChapter];
-        const paragraphs = chData.contentMap[WorldState.activePOV] || chData.contentMap['narrator'];
-
-        let html = `
-            <div class="chapter-heading">บทที่ ${chData.phase.num} : ${chData.phase.name} (${chData.phase.time})</div>
-            <div class="psych-badge">🧠 โครงสร้างจิตวิทยา: ${chData.phase.psych}</div>
-        `;
-        paragraphs.forEach((p, idx) => {
-            html += `<div class="story-para" id="para-${idx}"><span class="hook-tag">${p.tag}</span>${p.text}</div>`;
-        });
-        box.innerHTML = html;
-        box.scrollTop = 0;
-    },
-
-    updateNextButton() {
-        const btn = document.getElementById('btn-next');
-        if (WorldState.currentChapter >= WorldState.maxChapters && WorldState.viewingChapter === WorldState.maxChapters) {
-            btn.innerText = "✨ จบเรื่องแล้ว — สร้างเรื่องใหม่ไม่ซ้ำเดิม ➔";
-            btn.classList.add('new-story');
-        } else if (WorldState.viewingChapter < WorldState.currentChapter) {
-            btn.innerText = `กลับไปยังบทล่าสุด (บทที่ ${WorldState.currentChapter}) ➔`;
-            btn.classList.remove('new-story');
-        } else {
-            btn.innerText = `ฟังบทที่ ${WorldState.currentChapter + 1} (4 นาที) ➔`;
-            btn.classList.remove('new-story');
-        }
-    },
-
     nextChapter() {
         this.stopTTS();
-        if (WorldState.viewingChapter < WorldState.currentChapter) {
-            WorldState.viewingChapter = WorldState.currentChapter;
+        if (WorldState.currentChapter < 6) {
+            WorldState.advanceChapter();
             this.renderAll();
-            return;
-        }
-        if (WorldState.currentChapter >= WorldState.maxChapters) {
-            WorldState.initNewStory();
-            this.setStatus("เริ่มจักรวาลเรื่องเล่าใหม่เรียบร้อยแล้ว");
+            if (this.isAutoPlay) this.playTTS();
+        } else {
+            WorldState.initGenre(WorldState.currentGenre);
             this.renderAll();
-            return;
-        }
-        WorldState.currentChapter += 1;
-        WorldState.viewingChapter = WorldState.currentChapter;
-        WorldState.generateChapterData(WorldState.currentChapter);
-        this.renderAll();
-
-        if (this.isAutoPlay) {
-            this.playTTS();
+            if (this.isAutoPlay) this.playTTS();
         }
     },
 
-    // ระบบอ่านออกเสียงทีละย่อหน้า (ป้องกันมือถือตัดเสียงกลางคัน)
+    // ระบบเสียงอ่านทีละย่อหน้า (Chunked TTS)
     toggleTTS() {
-        if (this.isSpeaking) {
+        if (this.isTTSPlaying) {
             this.stopTTS();
         } else {
             this.playTTS();
@@ -136,73 +172,64 @@ const PlayerUI = {
     },
 
     playTTS() {
-        if (!('speechSynthesis' in window)) {
-            this.setStatus("⚠️ เบราว์เซอร์ไม่รองรับเสียงอ่าน แนะนำเปิดซาวด์บรรยากาศแทนครับ");
-            return;
-        }
+        if (!('speechSynthesis' in window)) return;
         window.speechSynthesis.cancel();
-        const paras = document.querySelectorAll('.story-para');
-        if (paras.length === 0) return;
-
-        this.isSpeaking = true;
+        this.isTTSPlaying = true;
         const btn = document.getElementById('btn-tts');
-        btn.innerText = "⏸️ หยุดอ่าน";
-        btn.classList.add('active-audio');
+        btn.classList.add('active');
+        btn.innerText = '⏸️ หยุดเสียงอ่าน';
 
-        let index = 0;
+        const blocks = document.querySelectorAll('.paragraph-block');
+        let idx = 0;
+
         const speakNext = () => {
-            if (!this.isSpeaking || index >= paras.length) {
+            if (!this.isTTSPlaying || idx >= blocks.length) {
                 this.stopTTS();
-                if (this.isAutoPlay && WorldState.currentChapter < WorldState.maxChapters) {
-                    this.setStatus("⏳ กำลังขึ้นบทถัดไปอัตโนมัติใน 3 วินาที...");
-                    this.autoTimer = setTimeout(() => this.nextChapter(), 3000);
+                if (this.isAutoPlay && WorldState.currentChapter < 6) {
+                    this.autoTimer = setTimeout(() => this.nextChapter(), 2500);
                 }
                 return;
             }
-            paras.forEach(p => p.classList.remove('speaking'));
-            const currentEl = paras[index];
-            currentEl.classList.add('speaking');
-            currentEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            blocks.forEach(b => b.classList.remove('reading-now'));
+            blocks[idx].classList.add('reading-now');
+            blocks[idx].scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 
-            // ตัดข้อความเฉพาะเนื้อหา ไม่เอาป้าย Tag มาอ่าน
-            const clone = currentEl.cloneNode(true);
-            const tag = clone.querySelector('.hook-tag');
-            if (tag) tag.remove();
-
-            const utter = new SpeechSynthesisUtterance(clone.innerText);
+            const utter = new SpeechSynthesisUtterance(blocks[idx].innerText);
             utter.lang = 'th-TH';
-            utter.rate = 0.92;
+            utter.rate = 0.95;
             utter.onend = () => {
-                index++;
+                idx++;
                 speakNext();
             };
             utter.onerror = () => {
-                this.stopTTS();
-                this.setStatus("⚠️ มือถือไม่มีเสียงไทยในระบบ แนะนำเปิดซาวด์บรรยากาศคลอการอ่านครับ");
+                idx++;
+                speakNext();
             };
             window.speechSynthesis.speak(utter);
         };
+
         speakNext();
     },
 
     stopTTS() {
         window.speechSynthesis.cancel();
-        this.isSpeaking = false;
-        clearTimeout(this.autoTimer);
-        document.querySelectorAll('.story-para').forEach(p => p.classList.remove('speaking'));
+        this.isTTSPlaying = false;
         const btn = document.getElementById('btn-tts');
-        btn.innerText = "🔊 อ่านบทนี้";
-        btn.classList.remove('active-audio');
+        if (btn) {
+            btn.classList.remove('active');
+            btn.innerText = '🔊 อ่านออกเสียง';
+        }
+        document.querySelectorAll('.paragraph-block').forEach(b => b.classList.remove('reading-now'));
     },
 
-    // ระบบสร้างซาวด์บรรยากาศจากโค้ด (ดังชัวร์ 100% บนมือถือ)
+    // ซาวด์บรรยากาศสร้างจากโค้ด (Web Audio Brown Noise - ดัง 100% ทุกเครื่อง)
     toggleAmbient() {
         const btn = document.getElementById('btn-ambient');
-        if (this.isAmbientOn) {
+        if (this.isAmbientPlaying) {
             if (this.audioCtx) this.audioCtx.close();
-            this.isAmbientOn = false;
-            btn.innerText = "🌧️ ซาวด์บรรยากาศ";
-            btn.classList.remove('active-audio');
+            this.isAmbientPlaying = false;
+            btn.classList.remove('active');
+            btn.innerText = '🌧️ ซาวด์บรรยากาศ';
         } else {
             const AudioContext = window.AudioContext || window.webkitAudioContext;
             this.audioCtx = new AudioContext();
@@ -214,43 +241,42 @@ const PlayerUI = {
                 const white = Math.random() * 2 - 1;
                 output[i] = (lastOut + (0.02 * white)) / 1.02;
                 lastOut = output[i];
-                output[i] *= 0.15; // ความดังกำลังดีไม่กลบเสียงอ่าน
+                output[i] *= 0.15; // ความดังคลอเบาๆ
             }
-            const brownNoise = this.audioCtx.createBufferSource();
-            brownNoise.buffer = noiseBuffer;
-            brownNoise.loop = true;
+            const whiteNoise = this.audioCtx.createBufferSource();
+            whiteNoise.buffer = noiseBuffer;
+            whiteNoise.loop = true;
+            whiteNoise.connect(this.audioCtx.destination);
+            whiteNoise.start(0);
 
-            const filter = this.audioCtx.createBiquadFilter();
-            filter.type = 'lowpass';
-            filter.frequency.value = 380;
-
-            brownNoise.connect(filter);
-            filter.connect(this.audioCtx.destination);
-            brownNoise.start(0);
-
-            this.isAmbientOn = true;
-            btn.innerText = "🌧️ ซาวด์: เปิดอยู่";
-            btn.classList.add('active-audio');
+            this.isAmbientPlaying = true;
+            btn.classList.add('active');
+            btn.innerText = '🌧️ ปิดซาวด์คลอ';
         }
     },
 
     toggleAutoPlay() {
         this.isAutoPlay = !this.isAutoPlay;
-        const btn = document.getElementById('btn-autoplay');
+        const btn = document.getElementById('btn-auto');
         if (this.isAutoPlay) {
-            btn.innerText = "🔄 Auto: เปิด";
-            btn.classList.add('active-auto');
-            this.setStatus("เปิดโหมดเล่าต่อเนื่องอัตโนมัติแล้ว");
-            if (!this.isSpeaking) this.playTTS();
+            btn.classList.add('on');
+            btn.innerText = '🔄 Auto: เปิด';
+            if (!this.isTTSPlaying) this.playTTS();
         } else {
-            btn.innerText = "🔄 Auto: ปิด";
-            btn.classList.remove('active-auto');
-            clearTimeout(this.autoTimer);
-            this.setStatus("ปิดโหมด Auto-Play แล้ว");
+            this.stopAutoPlay();
         }
     },
 
-    setStatus(msg) {
-        document.getElementById('status-text').innerText = msg;
+    stopAutoPlay() {
+        this.isAutoPlay = false;
+        clearTimeout(this.autoTimer);
+        const btn = document.getElementById('btn-auto');
+        if (btn) {
+            btn.classList.remove('on');
+            btn.innerText = '🔄 Auto: ปิด';
+        }
     }
 };
+
+// เริ่มต้นทำงานเมื่อโหลดหน้าเว็บ
+window.addEventListener('DOMContentLoaded', () => PlayerUI.init());
