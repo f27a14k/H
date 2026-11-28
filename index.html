@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BobStory Master v8 - ระบบนิเวศเรื่องเล่า 4 นาที</title>
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #0b0d10;
+            --surface: #14171d;
+            --surface-light: #1e222b;
+            --accent: #e63946;
+            --accent-soft: rgba(230, 57, 70, 0.15);
+            --gold: #ffb703;
+            --cyan: #4cc9f0;
+            --text-main: #f1faee;
+            --text-dim: #94a3b8;
+            --border: #282e3a;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Prompt', sans-serif; }
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 12px;
+        }
+        .app-shell {
+            width: 100%;
+            max-width: 540px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            box-shadow: 0 12px 40px rgba(0,0,0,0.85);
+        }
+        /* Top Bar & Progress */
+        .top-bar {
+            padding: 14px 18px;
+            background: #0f1116;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .brand { font-weight: 600; color: var(--accent); font-size: 1.05rem; letter-spacing: 0.5px; }
+        .arc-meta { font-size: 0.78rem; color: var(--gold); background: rgba(255, 183, 3, 0.1); padding: 4px 10px; border-radius: 12px; border: 1px solid rgba(255, 183, 3, 0.25); }
+        
+        .progress-track { height: 4px; background: #1e222b; width: 100%; }
+        .progress-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--gold)); width: 16.6%; transition: width 0.4s ease; }
+
+        /* Interactive Timeline Graph */
+        .timeline-panel {
+            padding: 12px 16px;
+            background: #11141a;
+            border-bottom: 1px solid var(--border);
+        }
+        .timeline-header {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.75rem;
+            color: var(--text-dim);
+            margin-bottom: 8px;
+        }
+        .timeline-nodes {
+            display: flex;
+            gap: 6px;
+            overflow-x: auto;
+            padding-bottom: 4px;
+        }
+        .t-node {
+            flex: 1;
+            min-width: 68px;
+            background: var(--surface-light);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 6px 4px;
+            text-align: center;
+            cursor: pointer;
+            transition: 0.2s;
+            opacity: 0.45;
+        }
+        .t-node.unlocked { opacity: 1; }
+        .t-node.active { border-color: var(--gold); background: rgba(255, 183, 3, 0.12); }
+        .t-time { font-size: 0.72rem; font-weight: 600; color: var(--cyan); }
+        .t-phase { font-size: 0.65rem; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+        /* POV Switcher (3rd Person Primary + Character Alternatives) */
+        .pov-section {
+            padding: 12px 16px;
+            background: #13161d;
+            border-bottom: 1px solid var(--border);
+        }
+        .pov-label { font-size: 0.75rem; color: var(--text-dim); margin-bottom: 8px; display: flex; justify-content: space-between; }
+        .pov-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+        .pov-chip {
+            padding: 7px 12px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background: var(--surface-light);
+            color: var(--text-main);
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .pov-chip.primary-narrator { border-color: rgba(76, 201, 240, 0.4); }
+        .pov-chip.active { background: var(--accent); border-color: var(--accent); color: white; font-weight: 500; }
+        .pov-chip.departed { opacity: 0.4; text-decoration: line-through; cursor: not-allowed; }
+
+        /* Story Reader (4-Act Pacing) */
+        .reader-container {
+            padding: 18px 20px;
+            flex: 1;
+            overflow-y: auto;
+            max-height: 360px;
+            line-height: 1.85;
+            font-size: 0.98rem;
+        }
+        .chapter-heading {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--gold);
+            margin-bottom: 4px;
+        }
+        .psych-badge {
+            display: inline-block;
+            font-size: 0.72rem;
+            background: var(--accent-soft);
+            color: #ff8fa3;
+            padding: 2px 10px;
+            border-radius: 8px;
+            margin-bottom: 14px;
+            border: 1px solid rgba(230, 57, 70, 0.3);
+        }
+        .story-para {
+            margin-bottom: 14px;
+            padding: 8px 10px;
+            border-radius: 8px;
+            transition: background 0.3s;
+            color: #e2e8f0;
+        }
+        .story-para.speaking {
+            background: rgba(255, 183, 3, 0.12);
+            border-left: 3px solid var(--gold);
+            color: #ffffff;
+        }
+        .char-ref { color: var(--cyan); font-weight: 500; }
+        .hook-tag { font-size: 0.7rem; color: var(--text-dim); display: block; margin-bottom: 2px; text-transform: uppercase; letter-spacing: 0.5px; }
+
+        /* Audio & Controls */
+        .control-dock {
+            padding: 14px 16px;
+            background: #0f1116;
+            border-top: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .audio-row {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+        .btn-ctrl {
+            flex: 1;
+            padding: 9px 10px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background: var(--surface-light);
+            color: var(--text-main);
+            font-size: 0.82rem;
+            cursor: pointer;
+            text-align: center;
+            transition: 0.2s;
+        }
+        .btn-ctrl.active-audio { background: #1d3557; border-color: var(--cyan); color: var(--cyan); }
+        .btn-ctrl.active-auto { background: rgba(255, 183, 3, 0.18); border-color: var(--gold); color: var(--gold); }
+        
+        .btn-main-action {
+            width: 100%;
+            padding: 13px;
+            border-radius: 12px;
+            border: none;
+            background: linear-gradient(135deg, #e63946, #9d0208);
+            color: white;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(230, 57, 70, 0.35);
+        }
+        .btn-main-action.new-story { background: linear-gradient(135deg, #0077b6, #023e8a); box-shadow: 0 4px 15px rgba(0, 119, 182, 0.35); }
+        .status-footer { font-size: 0.72rem; color: var(--text-dim); text-align: center; }
+    </style>
+</head>
+<body>
+
+<div class="app-shell">
+    <!-- Top Header -->
+    <div class="top-bar">
+        <div class="brand">🎙️ BOBSTORY v8</div>
+        <div class="arc-meta" id="arc-name">กำลังโหลดเส้นเรื่อง...</div>
+    </div>
+    <div class="progress-track"><div class="progress-fill" id="progress-bar"></div></div>
+
+    <!-- Interactive Timeline Graph -->
+    <div class="timeline-panel">
+        <div class="timeline-header">
+            <span>📈 กราฟไทม์ไลน์ (กดย้อนฟังช่วงเวลาได้)</span>
+            <span id="est-duration">⏱️ ~4 นาที / บท</span>
+        </div>
+        <div class="timeline-nodes" id="timeline-nodes"></div>
+    </div>
+
+    <!-- POV Switcher -->
+    <div class="pov-section">
+        <div class="pov-label">
+            <span>👁️ เลือกมุมมองการรับฟัง</span>
+            <span id="cast-count">ในฉาก: 3 คน</span>
+        </div>
+        <div class="pov-grid" id="pov-grid"></div>
+    </div>
+
+    <!-- Story Reader -->
+    <div class="reader-container" id="reader-box"></div>
+
+    <!-- Bottom Controls -->
+    <div class="control-dock">
+        <div class="audio-row">
+            <button class="btn-ctrl" id="btn-tts" onclick="PlayerUI.toggleTTS()">🔊 อ่านบทนี้</button>
+            <button class="btn-ctrl" id="btn-ambient" onclick="PlayerUI.toggleAmbient()">🌧️ ซาวด์บรรยากาศ</button>
+            <button class="btn-ctrl" id="btn-autoplay" onclick="PlayerUI.toggleAutoPlay()">🔄 Auto: ปิด</button>
+        </div>
+        <button class="btn-main-action" id="btn-next" onclick="PlayerUI.nextChapter()">ฟังบทถัดไป (4 นาที) ➔</button>
+        <div class="status-footer" id="status-text">พร้อมเล่าเรื่องตามหลักจิตวิทยา 6 บท</div>
+    </div>
+</div>
+
+<!-- โหลดโมดูลแยกอิสระทั้ง 4 ส่วน -->
+<script src="js/worldState.js"></script>
+<script src="js/storyBlueprint.js"></script>
+<script src="js/castManager.js"></script>
+<script src="js/playerUI.js"></script>
+<script>
+    window.addEventListener('DOMContentLoaded', () => {
+        WorldState.initNewStory();
+        PlayerUI.renderAll();
+    });
+</script>
+</body>
+</html>
