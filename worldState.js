@@ -1,33 +1,36 @@
 const WorldState = {
-    genre: 'horror',
-    isFlagship: false,
-    currentEpisode: 1,
-    maxUnlockedEpisode: 1,
-    activePOV: 'narrator',
-    storySeed: null,
-    usedCombinations: [],
-    viewedPOVs: new Set(['narrator_1']),
-    autoPlay: false,
-    autoTimer: null,
+  mode: 'streaming', // 'streaming' | 'detective'
+  genreId: 'horror',
+  isFlagship: false,
+  episode: 1,
+  maxEpisodes: 6,
+  activePOV: 'narrator',
+  storyData: null,
+  visitedPOVs: new Set(['narrator']),
+  votedTheories: {},
+  usedSeeds: [],
 
-    initStory(genreKey, flagship = false) {
-        this.genre = genreKey;
-        this.isFlagship = flagship;
-        this.currentEpisode = 1;
-        this.maxUnlockedEpisode = 1;
-        this.activePOV = 'narrator';
-        this.viewedPOVs = new Set(['narrator_1']);
-        this.storySeed = StoryBlueprint.generateStorySeed(genreKey, flagship, this.usedCombinations);
-        this.usedCombinations.push(this.storySeed.signature);
-    },
+  resetStory(genreId, isFlagship = false) {
+    this.genreId = genreId;
+    this.isFlagship = isFlagship;
+    this.episode = 1;
+    this.activePOV = 'narrator';
+    this.visitedPOVs = new Set(['narrator']);
+    this.votedTheories = {};
+    this.storyData = StoryBlueprint.generateWeightedStory(genreId, isFlagship, this.usedSeeds);
+    this.usedSeeds.push(this.storyData.seedKey);
+    if (this.usedSeeds.length > 20) this.usedSeeds.shift();
+  },
 
-    recordView(povId, ep) {
-        this.viewedPOVs.add(`${povId}_${ep}`);
-    },
+  recordPOVVisit(povId) {
+    this.activePOV = povId;
+    this.visitedPOVs.add(povId);
+  },
 
-    getDiscoveryPercentage() {
-        const totalPossible = 18; // 6 episodes * ~3 key perspectives
-        const rate = Math.min(100, Math.round((this.viewedPOVs.size / totalPossible) * 100));
-        return Math.max(35, rate);
-    }
+  calculateDiscoveryPercent() {
+    const totalPossible = 4; // narrator + 3 characters
+    const ratio = Math.min(1, this.visitedPOVs.size / totalPossible);
+    const voteBonus = Object.keys(this.votedTheories).length > 0 ? 15 : 0;
+    return Math.min(100, Math.round(ratio * 85) + voteBonus);
+  }
 };

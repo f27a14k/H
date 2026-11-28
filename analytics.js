@@ -1,173 +1,243 @@
-// js/analytics.js - BobStory Silent Telemetry & Behavioral Tracker
-const BobAnalytics = (() => {
-    const STORAGE_KEY = 'bobstory_research_telemetry_v1';
+/**
+ * analytics.js - AI Weight Engine & Behavior Telemetry (Version 10)
+ * ทำหน้าที่เก็บข้อมูลการใช้งานจริง โหวตทฤษฎี และข้อความถกเถียง เพื่อคำนวณเป็น "ค่าน้ำหนัก"
+ * ส่งกลับไปบีบอัดและคัดกรองความน่าจะเป็น 10,000 รูปแบบใน storyBlueprint.js
+ */
+
+window.BobAnalytics = (function() {
+    const STORAGE_KEY = 'bobstory_v10_weights_data';
 
     const defaultData = {
         totalSessions: 0,
-        completions: 0,
-        genres: {
-            'สยองขวัญ': 0,
-            'กฎแห่งกรรม': 0,
-            'สืบสวน': 0,
-            'ดราม่า': 0,
-            'ไซไฟ': 0,
-            'แฟนตาซี': 0
+        genreCounts: {
+            horror: 10,
+            karma: 10,
+            mystery: 10,
+            drama: 10,
+            scifi: 10,
+            fantasy: 10
         },
-        chapterViews: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0 },
-        features: {
-            povSwitches: 0,
-            timelineClicks: 0,
-            autoPlayToggles: 0,
-            audioReads: 0,
-            soundscapeToggles: 0,
-            shares: 0
+        elementWeights: {
+            places: {},
+            objects: {},
+            anomalies: {},
+            twists: {}
         },
-        lastUpdated: new Date().toISOString()
+        characterFocus: {
+            narrator: 15,
+            ek: 10,
+            lungman: 10,
+            kong: 10
+        },
+        episodeFunnel: {
+            1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0
+        },
+        modeUsage: {
+            streaming: 0,
+            detective: 0
+        },
+        debates: [
+            {
+                id: 'init-1',
+                genre: 'mystery',
+                theory: 'ลุงมั่นจงใจหมุนเข็มนาฬิกาย้อนหลังเพื่อสร้างพยานเท็จ',
+                comment: 'สังเกตจากไทม์ไลน์ตอน 22:30 น. ลุงมั่นหายไปจากห้องโถงพอดี!',
+                votes: 14,
+                timestamp: '21:15 น.'
+            },
+            {
+                id: 'init-2',
+                genre: 'horror',
+                theory: 'เงาในกระจกไม่ใช่ผี แต่คือวิญญาณเจ้าของบ้านที่ถูกขังไว้',
+                comment: 'ตอนสลับไปฟังมุมมองคุณเอก รู้สึกขนลุกตอนเงายิ้มตอบมาก',
+                votes: 22,
+                timestamp: '22:05 น.'
+            }
+        ]
     };
+
+    let state = loadData();
 
     function loadData() {
         try {
             const raw = localStorage.getItem(STORAGE_KEY);
-            if (!raw) return JSON.parse(JSON.stringify(defaultData));
-            const parsed = JSON.parse(raw);
-            return {
-                ...defaultData,
-                ...parsed,
-                genres: { ...defaultData.genres, ...(parsed.genres || {}) },
-                chapterViews: { ...defaultData.chapterViews, ...(parsed.chapterViews || {}) },
-                features: { ...defaultData.features, ...(parsed.features || {}) }
-            };
+            if (raw) {
+                const parsed = JSON.parse(raw);
+                return Object.assign({}, defaultData, parsed);
+            }
         } catch (e) {
-            return JSON.parse(JSON.stringify(defaultData));
+            console.warn('Analytics load fallback:', e);
+        }
+        return JSON.parse(JSON.stringify(defaultData));
+    }
+
+    function saveData() {
+        try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {
+            console.warn('Analytics save error:', e);
         }
     }
 
-    function saveData(data) {
-        data.lastUpdated = new Date().toISOString();
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-    }
-
-    function trackSessionStart() {
-        const data = loadData();
-        data.totalSessions += 1;
-        data.chapterViews[1] += 1;
-        saveData(data);
-    }
-
-    function trackGenre(label) {
-        const data = loadData();
-        for (const key of Object.keys(data.genres)) {
-            if (label.includes(key)) {
-                data.genres[key] += 1;
-                break;
-            }
+    // บันทึกการเริ่มต้นฟังเรื่องใหม่
+    function trackSessionStart(genre, elements) {
+        state.totalSessions += 1;
+        if (state.genreCounts[genre] !== undefined) {
+            state.genreCounts[genre] += 2;
         }
-        saveData(data);
-    }
-
-    function trackChapter(epNum) {
-        const num = parseInt(epNum, 10);
-        if (num >= 1 && num <= 6) {
-            const data = loadData();
-            data.chapterViews[num] += 1;
-            if (num === 6) {
-                data.completions += 1;
-            }
-            saveData(data);
+        if (elements) {
+            incrementWeight('places', elements.place, 1);
+            incrementWeight('objects', elements.object, 1);
+            incrementWeight('anomalies', elements.anomaly, 1);
+            incrementWeight('twists', elements.twist, 1);
         }
+        saveData();
     }
 
-    function trackFeature(featureName) {
-        const data = loadData();
-        if (data.features[featureName] !== undefined) {
-            data.features[featureName] += 1;
-            saveData(data);
+    // บันทึกความคืบหน้ารายบท (Retention Funnel)
+    function trackEpisode(epNumber, currentElements) {
+        if (state.episodeFunnel[epNumber] !== undefined) {
+            state.episodeFunnel[epNumber] += 1;
+        }
+        // ยิ่งฟังลึกถึงบท 5-6 ยิ่งเพิ่มน้ำหนักให้องค์ประกอบของเรื่องนั้นสูงขึ้น
+        if (epNumber >= 4 && currentElements) {
+            incrementWeight('places', currentElements.place, 2);
+            incrementWeight('objects', currentElements.object, 2);
+            incrementWeight('twists', currentElements.twist, 3);
+        }
+        saveData();
+    }
+
+    // บันทึกการสลับมุมมองตัวละคร
+    function trackCharacterSwitch(charId) {
+        if (state.characterFocus[charId] !== undefined) {
+            state.characterFocus[charId] += 1;
+            saveData();
         }
     }
 
-    // Automatic DOM Listener (Zero-interference with existing UI)
-    function initAutoTracker() {
-        if (window.location.pathname.includes('research.html')) return;
-        trackSessionStart();
+    // บันทึกการสลับโหมด (Streaming vs Detective)
+    function trackModeSwitch(mode) {
+        if (state.modeUsage[mode] !== undefined) {
+            state.modeUsage[mode] += 1;
+            saveData();
+        }
+    }
 
-        document.addEventListener('click', (e) => {
-            const target = e.target.closest('button, .genre-card, .pov-btn, .timeline-node, .node');
-            if (!target) return;
-            const text = (target.innerText || '').trim();
-
-            if (target.classList.contains('genre-card') || /สยองขวัญ|กฎแห่งกรรม|สืบสวน|ดราม่า|ไซไฟ|แฟนตาซี/.test(text)) {
-                trackGenre(text);
-            }
-            if (target.classList.contains('pov-btn') || /คุณเอก|ลุงมั่น|หมวดก้อง|ผู้เล่าเรื่อง/.test(text)) {
-                trackFeature('povSwitches');
-            }
-            if (target.classList.contains('timeline-node') || target.classList.contains('node') || /บทที่|น\./.test(text)) {
-                trackFeature('timelineClicks');
-                const match = text.match(/[1-6]/);
-                if (match) trackChapter(match[0]);
-            }
-            if (/ตอนถัดไป|บทถัดไป|ถัดไป/.test(text)) {
-                const badge = document.body.innerText.match(/บทที่\s*([1-6])|ตอนที่\s*([1-6])/);
-                if (badge) {
-                    const current = parseInt(badge[1] || badge[2], 10);
-                    if (current < 6) trackChapter(current + 1);
-                }
-            }
-            if (/Auto/i.test(text)) trackFeature('autoPlayToggles');
-            if (/อ่านออกเสียง|ฟังเสียง/.test(text)) trackFeature('audioReads');
-            if (/ซาวด์|บรรยากาศ/.test(text)) trackFeature('soundscapeToggles');
-            if (/แชร์|คัดลอก/.test(text)) trackFeature('shares');
+    // บันทึกการโหวตหรือพิมพ์ถกเถียงทฤษฎีในโหมดเจาะลึก
+    function submitDebate(genre, theory, comment, activeElements) {
+        const now = new Date();
+        const timeStr = now.getHours().toString().padStart(2, '0') + ':' + now.getMinutes().toString().padStart(2, '0') + ' น.';
+        
+        state.debates.unshift({
+            id: 'db-' + Date.now(),
+            genre: genre || 'mystery',
+            theory: theory || 'ทฤษฎีสมคบคิดของตัวละครในฉาก',
+            comment: comment || '',
+            votes: 1,
+            timestamp: timeStr
         });
-    }
 
-    // Seed realistic simulated data for testing the Research Dashboard
-    function seedSimulationData() {
-        const sim = {
-            totalSessions: 120,
-            completions: 46,
-            genres: {
-                'สยองขวัญ': 48,
-                'กฎแห่งกรรม': 31,
-                'สืบสวน': 22,
-                'ดราม่า': 9,
-                'ไซไฟ': 6,
-                'แฟนตาซี': 4
-            },
-            chapterViews: { 1: 120, 2: 94, 3: 72, 4: 58, 5: 50, 6: 46 },
-            features: {
-                povSwitches: 85,
-                timelineClicks: 64,
-                autoPlayToggles: 52,
-                audioReads: 39,
-                soundscapeToggles: 78,
-                shares: 19
-            },
-            lastUpdated: new Date().toISOString()
-        };
-        saveData(sim);
-        return sim;
-    }
-
-    function clearData() {
-        localStorage.removeItem(STORAGE_KEY);
-        return loadData();
-    }
-
-    if (typeof document !== 'undefined') {
-        if (document.readyState === 'loading') {
-            document.addEventListener('DOMContentLoaded', initAutoTracker);
-        } else {
-            initAutoTracker();
+        if (state.debates.length > 50) {
+            state.debates.pop();
         }
+
+        // เพิ่มน้ำหนักให้แนวเรื่องและองค์ประกอบที่เกิดการถกเถียงสูง (High Engagement Signal)
+        if (state.genreCounts[genre] !== undefined) {
+            state.genreCounts[genre] += 5;
+        }
+        if (activeElements) {
+            incrementWeight('places', activeElements.place, 4);
+            incrementWeight('objects', activeElements.object, 4);
+            incrementWeight('twists', activeElements.twist, 5);
+        }
+        saveData();
+        return state.debates;
+    }
+
+    // กดโหวตเห็นด้วยกับทฤษฎีของคนอื่น
+    function upvoteDebate(debateId) {
+        const item = state.debates.find(d => d.id === debateId);
+        if (item) {
+            item.votes += 1;
+            if (state.genreCounts[item.genre] !== undefined) {
+                state.genreCounts[item.genre] += 2;
+            }
+            saveData();
+        }
+        return state.debates;
+    }
+
+    function incrementWeight(category, key, amount) {
+        if (!key) return;
+        if (!state.elementWeights[category][key]) {
+            state.elementWeights[category][key] = 10; // ค่าเริ่มต้น
+        }
+        state.elementWeights[category][key] += amount;
+    }
+
+    // ดึงค่าน้ำหนักไปใช้คัดกรอง 10,000 รูปแบบ (Weighted Selection)
+    function getWeight(category, key) {
+        if (!key || !state.elementWeights[category]) return 10;
+        return state.elementWeights[category][key] || 10;
+    }
+
+    // จำลองข้อมูลผู้ฟัง 150 คนเพื่อทดสอบกราฟวิจัยและระบบน้ำหนัก
+    function simulateCrowdData() {
+        state.totalSessions += 150;
+        state.genreCounts.mystery += 65;
+        state.genreCounts.horror += 52;
+        state.genreCounts.karma += 38;
+        state.genreCounts.drama += 24;
+        state.genreCounts.scifi += 19;
+        state.genreCounts.fantasy += 15;
+
+        state.episodeFunnel[1] += 150;
+        state.episodeFunnel[2] += 128;
+        state.episodeFunnel[3] += 110;
+        state.episodeFunnel[4] += 92;
+        state.episodeFunnel[5] += 84;
+        state.episodeFunnel[6] += 79;
+
+        state.modeUsage.streaming += 105;
+        state.modeUsage.detective += 45;
+
+        state.characterFocus.narrator += 90;
+        state.characterFocus.kong += 42;
+        state.characterFocus.lungman += 35;
+        state.characterFocus.ek += 28;
+
+        incrementWeight('places', 'คฤหาสน์ปิดตายกลางพายุฝน', 28);
+        incrementWeight('places', 'บ้านไม้สักเก่าริมคลอง', 24);
+        incrementWeight('objects', 'นาฬิกาพกเรือนทองที่เข็มหยุดเดิน', 30);
+        incrementWeight('objects', 'กระจกโบราณคลุมผ้าแดง', 25);
+        incrementWeight('twists', 'ฆาตกรจงใจหมุนเข็มนาฬิกาย้อนหลังเพื่อสร้างหลักฐานเท็จ', 35);
+        incrementWeight('twists', 'วิญญาณเจ้าของบ้านถูกขังอยู่ในกระจกเพื่อรอสลับร่าง', 29);
+
+        saveData();
+        return state;
+    }
+
+    function resetData() {
+        state = JSON.parse(JSON.stringify(defaultData));
+        saveData();
+        return state;
+    }
+
+    function getReport() {
+        return state;
     }
 
     return {
-        loadData,
-        saveData,
-        trackGenre,
-        trackChapter,
-        trackFeature,
-        seedSimulationData,
-        clearData
+        trackSessionStart,
+        trackEpisode,
+        trackCharacterSwitch,
+        trackModeSwitch,
+        submitDebate,
+        upvoteDebate,
+        getWeight,
+        simulateCrowdData,
+        resetData,
+        getReport
     };
 })();

@@ -1,400 +1,195 @@
 <!DOCTYPE html>
 <html lang="th">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>BobStory - Studio Audio Streaming</title>
-    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;600&display=swap" rel="stylesheet">
-    <style>
-        :root {
-            --bg-dark: #0b0d10;
-            --card-bg: #141820;
-            --accent: #e63946;
-            --accent-soft: rgba(230, 57, 70, 0.15);
-            --text-main: #f1faee;
-            --text-muted: #8d99ae;
-            --border-color: #252b36;
-        }
-        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Prompt', sans-serif; }
-        body {
-            background-color: var(--bg-dark);
-            color: var(--text-main);
-            display: flex;
-            justify-content: center;
-            min-height: 100vh;
-            padding: 15px;
-        }
-        .app-shell {
-            width: 100%;
-            max-width: 500px;
-            background: var(--card-bg);
-            border-radius: 20px;
-            border: 1px solid var(--border-color);
-            overflow: hidden;
-            display: flex;
-            flex-direction: column;
-            box-shadow: 0 12px 35px rgba(0,0,0,0.8);
-            position: relative;
-        }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BobStory Studio - Dual-Mode Story Streaming</title>
+<style>
+:root {
+  --bg: #0c0e13;
+  --surface: #151922;
+  --surface-alt: #1d222e;
+  --border: #2a3140;
+  --text: #f3f5f8;
+  --muted: #9aa5b8;
+  --accent: #e63946;
+  --accent-soft: rgba(230, 57, 70, 0.16);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; }
+body { background: var(--bg); color: var(--text); display: flex; justify-content: center; min-height: 100vh; }
+.app { width: 100%; max-width: 520px; background: var(--surface); min-height: 100vh; display: flex; flex-direction: column; border-left: 1px solid var(--border); border-right: 1px solid var(--border); }
 
-        /* Genre Lobby Overlay */
-        .lobby-overlay {
-            position: absolute;
-            inset: 0;
-            background: var(--bg-dark);
-            z-index: 50;
-            padding: 24px 20px;
-            display: flex;
-            flex-direction: column;
-            overflow-y: auto;
-        }
-        .lobby-overlay.hidden { display: none; }
-        .lobby-header { text-align: center; margin-bottom: 18px; }
-        .lobby-header h2 { font-size: 1.3rem; color: var(--text-main); margin-bottom: 4px; }
-        .lobby-header p { font-size: 0.85rem; color: var(--text-muted); }
+/* Top Bar */
+.topbar { padding: 14px 18px; background: #10131a; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.brand { font-weight: 700; font-size: 1.05rem; color: var(--accent); letter-spacing: 0.5px; cursor: pointer; }
+.mode-switch { display: flex; background: var(--surface-alt); border-radius: 20px; padding: 3px; border: 1px solid var(--border); }
+.mode-btn { border: none; background: transparent; color: var(--muted); padding: 5px 12px; border-radius: 16px; font-size: 0.78rem; font-weight: 600; cursor: pointer; transition: 0.2s; }
+.mode-btn.active { background: var(--accent); color: #fff; }
 
-        .flagship-banner {
-            background: linear-gradient(135deg, #2b141a 0%, #161922 100%);
-            border: 1px solid #e63946;
-            border-radius: 14px;
-            padding: 14px;
-            margin-bottom: 18px;
-            cursor: pointer;
-            transition: 0.2s;
-        }
-        .flagship-banner:hover { transform: translateY(-2px); box-shadow: 0 4px 15px rgba(230,57,70,0.3); }
-        .flagship-tag { font-size: 0.7rem; background: #e63946; color: white; padding: 2px 8px; border-radius: 8px; display: inline-block; margin-bottom: 6px; font-weight: 600; }
-        .flagship-title { font-size: 1rem; font-weight: 600; color: #fff; }
-        .flagship-desc { font-size: 0.8rem; color: #cbd5e1; margin-top: 2px; }
+/* Lobby View */
+.lobby { padding: 18px; flex: 1; overflow-y: auto; }
+.flagship-card { background: linear-gradient(135deg, #251620, #161b26); border: 1px solid var(--accent); border-radius: 16px; padding: 16px; margin-bottom: 20px; cursor: pointer; }
+.flagship-tag { display: inline-block; font-size: 0.72rem; background: var(--accent); color: #fff; padding: 3px 10px; border-radius: 12px; font-weight: 600; margin-bottom: 8px; }
+.flagship-title { font-size: 1.15rem; font-weight: 700; margin-bottom: 6px; }
+.flagship-desc { font-size: 0.85rem; color: var(--muted); line-height: 1.5; }
 
-        .genre-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 10px;
-        }
-        .genre-card {
-            background: #181c26;
-            border: 1px solid var(--border-color);
-            border-radius: 14px;
-            padding: 14px 12px;
-            cursor: pointer;
-            transition: 0.2s;
-            text-align: left;
-        }
-        .genre-card:hover { border-color: var(--accent); background: #1e2330; }
-        .genre-icon { font-size: 1.5rem; margin-bottom: 6px; display: block; }
-        .genre-name { font-size: 0.9rem; font-weight: 600; color: #fff; display: block; }
-        .genre-sub { font-size: 0.72rem; color: var(--text-muted); margin-top: 2px; display: block; }
+.section-title { font-size: 0.9rem; color: var(--muted); margin-bottom: 12px; font-weight: 600; }
+.genre-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.genre-card { background: var(--surface-alt); border: 1px solid var(--border); border-radius: 14px; padding: 14px; cursor: pointer; transition: 0.2s; }
+.genre-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+.genre-icon { font-size: 1.4rem; margin-bottom: 6px; }
+.genre-name { font-size: 0.92rem; font-weight: 600; margin-bottom: 4px; }
+.genre-sub { font-size: 0.75rem; color: var(--muted); }
 
-        /* Top Header */
-        .top-bar {
-            padding: 14px 18px;
-            background: #0f1218;
-            border-bottom: 1px solid var(--border-color);
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-        .btn-menu {
-            background: #1e2430;
-            color: var(--text-main);
-            border: 1px solid var(--border-color);
-            padding: 5px 10px;
-            border-radius: 8px;
-            font-size: 0.78rem;
-            cursor: pointer;
-        }
-        .ep-status { font-size: 0.8rem; color: var(--accent); font-weight: 600; }
+/* Player View */
+.player { display: none; flex-direction: column; flex: 1; }
+.player.active { display: flex; }
+.lobby.hidden { display: none; }
 
-        /* Progress Bar */
-        .progress-track { width: 100%; height: 4px; background: #1c212b; }
-        .progress-fill { height: 100%; background: var(--accent); width: 16.6%; transition: width 0.3s ease; }
+.story-header { padding: 12px 18px; background: #12161f; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+.btn-back { background: var(--surface-alt); border: 1px solid var(--border); color: var(--text); padding: 5px 10px; border-radius: 8px; font-size: 0.78rem; cursor: pointer; }
+.ep-indicator { font-size: 0.82rem; font-weight: 600; color: var(--accent); }
 
-        /* Interactive Timeline Graph */
-        .timeline-section {
-            padding: 12px 18px;
-            background: #11151c;
-            border-bottom: 1px solid var(--border-color);
-        }
-        .timeline-label { font-size: 0.75rem; color: var(--text-muted); margin-bottom: 8px; display: flex; justify-content: space-between; }
-        .timeline-nodes {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            position: relative;
-        }
-        .timeline-nodes::before {
-            content: '';
-            position: absolute;
-            top: 50%;
-            left: 10px;
-            right: 10px;
-            height: 2px;
-            background: #2a3140;
-            z-index: 1;
-        }
-        .t-node {
-            width: 28px;
-            height: 28px;
-            border-radius: 50%;
-            background: #1c212b;
-            border: 2px solid #3a4252;
-            color: var(--text-muted);
-            font-size: 0.75rem;
-            font-weight: 600;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-            z-index: 2;
-            transition: 0.2s;
-        }
-        .t-node.unlocked { border-color: var(--accent); color: #fff; }
-        .t-node.active { background: var(--accent); border-color: var(--accent); color: #fff; transform: scale(1.15); }
+/* Progress Bar */
+.progress-wrap { height: 4px; background: #1e2430; width: 100%; }
+.progress-fill { height: 100%; background: var(--accent); width: 16.6%; transition: width 0.3s; }
 
-        /* POV Switcher */
-        .pov-section {
-            padding: 10px 18px;
-            background: #131720;
-            border-bottom: 1px solid var(--border-color);
-            display: flex;
-            gap: 6px;
-            overflow-x: auto;
-        }
-        .pov-chip {
-            padding: 6px 12px;
-            border-radius: 20px;
-            border: 1px solid var(--border-color);
-            background: #1a1f2b;
-            color: var(--text-muted);
-            font-size: 0.78rem;
-            white-space: nowrap;
-            cursor: pointer;
-            transition: 0.2s;
-        }
-        .pov-chip.active { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 600; }
-        .pov-chip.departed { opacity: 0.45; text-decoration: line-through; cursor: not-allowed; }
+/* Detective Drawer (Visible only in Detective Mode) */
+.detective-panel { display: none; background: #11151d; border-bottom: 1px solid var(--border); padding: 14px 18px; }
+.detective-panel.open { display: block; }
+.timeline-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; position: relative; padding: 8px 0; }
+.timeline-line { position: absolute; top: 50%; left: 10px; right: 10px; height: 2px; background: var(--border); z-index: 1; }
+.tl-node { position: relative; z-index: 2; width: 28px; height: 28px; border-radius: 50%; background: var(--surface-alt); border: 2px solid var(--border); color: var(--muted); font-size: 0.75rem; font-weight: 700; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.tl-node.done { border-color: var(--accent); color: var(--text); }
+.tl-node.current { background: var(--accent); border-color: var(--accent); color: #fff; transform: scale(1.12); }
+.cast-status-box { font-size: 0.78rem; color: var(--muted); background: var(--surface-alt); padding: 8px 12px; border-radius: 8px; line-height: 1.5; }
 
-        /* Story Reader */
-        .reader-box {
-            padding: 20px;
-            flex: 1;
-            overflow-y: auto;
-            max-height: 330px;
-            line-height: 1.85;
-            font-size: 0.98rem;
-        }
-        .story-heading { font-size: 1.05rem; font-weight: 600; color: var(--accent); margin-bottom: 12px; }
-        .story-para { margin-bottom: 14px; color: #e2e8f0; transition: 0.2s; padding: 6px 8px; border-radius: 8px; }
-        .story-para.reading-now { background: var(--accent-soft); border-left: 3px solid var(--accent); color: #fff; }
-        .char-ref { color: #38bdf8; font-weight: 600; }
+/* Reader Area */
+.reader-box { padding: 20px 18px; flex: 1; overflow-y: auto; line-height: 1.85; font-size: 1.02rem; }
+.arc-badge { display: inline-block; font-size: 0.72rem; padding: 3px 10px; border-radius: 12px; background: var(--accent-soft); color: var(--accent); font-weight: 600; margin-bottom: 10px; }
+.story-title-main { font-size: 1.2rem; font-weight: 700; margin-bottom: 14px; line-height: 1.4; }
+.paragraph { margin-bottom: 16px; color: #e2e8f0; transition: 0.3s; padding: 6px 8px; border-radius: 8px; }
+.paragraph.reading { background: var(--accent-soft); border-left: 3px solid var(--accent); }
+.char-highlight { color: #60a5fa; font-weight: 600; }
 
-        /* Audio & Controls */
-        .control-dock {
-            padding: 14px 18px;
-            background: #0f1218;
-            border-top: 1px solid var(--border-color);
-        }
-        .audio-row {
-            display: flex;
-            gap: 8px;
-            margin-bottom: 10px;
-        }
-        .btn-ctrl {
-            flex: 1;
-            padding: 8px;
-            border-radius: 10px;
-            border: 1px solid var(--border-color);
-            background: #1a202c;
-            color: var(--text-main);
-            font-size: 0.8rem;
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 5px;
-        }
-        .btn-ctrl.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+/* Debate Box (Visible in Detective Mode) */
+.debate-box { display: none; margin: 0 18px 16px; padding: 14px; background: var(--surface-alt); border: 1px solid var(--border); border-radius: 12px; }
+.debate-box.open { display: block; }
+.debate-title { font-size: 0.85rem; font-weight: 700; margin-bottom: 8px; color: #fbbf24; }
+.theory-btns { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
+.theory-btn { text-align: left; background: #141821; border: 1px solid var(--border); color: var(--text); padding: 8px 12px; border-radius: 8px; font-size: 0.82rem; cursor: pointer; }
+.theory-btn.voted { border-color: #fbbf24; background: rgba(251, 191, 36, 0.12); }
+.debate-input-row { display: flex; gap: 6px; }
+.debate-input { flex: 1; background: #10131a; border: 1px solid var(--border); color: var(--text); padding: 8px 10px; border-radius: 8px; font-size: 0.82rem; }
+.btn-send-debate { background: var(--accent); color: #fff; border: none; padding: 0 14px; border-radius: 8px; font-size: 0.82rem; font-weight: 600; cursor: pointer; }
 
-        .action-row { display: flex; gap: 8px; }
-        .btn-primary {
-            flex: 2;
-            padding: 12px;
-            border-radius: 12px;
-            border: none;
-            background: var(--accent);
-            color: #fff;
-            font-weight: 600;
-            font-size: 0.92rem;
-            cursor: pointer;
-        }
-        .btn-auto {
-            flex: 1;
-            padding: 12px;
-            border-radius: 12px;
-            border: 1px solid var(--border-color);
-            background: #1a202c;
-            color: var(--text-muted);
-            font-size: 0.82rem;
-            font-weight: 600;
-            cursor: pointer;
-        }
-        .btn-auto.active { border-color: #10b981; color: #10b981; background: rgba(16, 185, 129, 0.12); }
+/* POV Quick Switcher */
+.pov-strip { padding: 10px 18px; background: #12161f; border-top: 1px solid var(--border); display: flex; gap: 6px; overflow-x: auto; }
+.pov-chip { white-space: nowrap; padding: 6px 12px; border-radius: 16px; border: 1px solid var(--border); background: var(--surface-alt); color: var(--muted); font-size: 0.78rem; cursor: pointer; }
+.pov-chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+.pov-chip.departed { opacity: 0.45; text-decoration: line-through; cursor: not-allowed; }
 
-        /* Summary Modal */
-        .summary-modal {
-            position: absolute;
-            inset: 0;
-            background: rgba(11, 13, 16, 0.95);
-            z-index: 40;
-            padding: 24px;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-            text-align: center;
-        }
-        .summary-modal.hidden { display: none; }
-        .summary-card {
-            background: #161b24;
-            border: 1px solid var(--accent);
-            border-radius: 18px;
-            padding: 22px;
-            width: 100%;
-        }
-        .stat-big { font-size: 2.2rem; font-weight: 600; color: var(--accent); margin: 10px 0; }
-        .btn-share {
-            width: 100%;
-            padding: 12px;
-            background: var(--accent);
-            color: white;
-            border: none;
-            border-radius: 10px;
-            font-weight: 600;
-            margin-top: 14px;
-            cursor: pointer;
-        }
-        .btn-restart {
-            width: 100%;
-            padding: 10px;
-            background: transparent;
-            color: var(--text-muted);
-            border: 1px solid var(--border-color);
-            border-radius: 10px;
-            margin-top: 8px;
-            cursor: pointer;
-        }
-    </style>
+/* Bottom Controls */
+.controls { padding: 12px 18px; background: #0e1117; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 10px; }
+.control-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.btn-ctrl { flex: 1; padding: 9px 10px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-alt); color: var(--text); font-size: 0.82rem; font-weight: 600; cursor: pointer; text-align: center; }
+.btn-ctrl.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+.btn-primary { background: var(--accent); color: #fff; border: none; padding: 11px; border-radius: 10px; font-size: 0.9rem; font-weight: 700; cursor: pointer; width: 100%; }
+
+/* Summary Modal */
+.modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.82); justify-content: center; align-items: center; padding: 20px; z-index: 50; }
+.modal-backdrop.open { display: flex; }
+.modal-card { background: var(--surface); border: 1px solid var(--accent); border-radius: 18px; padding: 22px; max-width: 420px; width: 100%; text-align: center; }
+.modal-score { font-size: 2rem; font-weight: 800; color: var(--accent); margin: 10px 0; }
+.modal-text { font-size: 0.88rem; color: var(--muted); line-height: 1.6; margin-bottom: 16px; }
+</style>
 </head>
 <body>
 
-<div class="app-shell">
-    <!-- 1. หน้าต่างเลือกแนวเรื่อง (Genre Lobby) -->
-    <div class="lobby-overlay" id="genre-lobby">
-        <div class="lobby-header">
-            <h2>🎙️ BOBSTORY STUDIO</h2>
-            <p>เลือกบรรยากาศเรื่องเล่าที่ต้องการฟังคืนนี้</p>
-        </div>
+<div class="app">
+  <div class="topbar">
+    <div class="brand" onclick="PlayerUI.showLobby()">🎙️ BOBSTORY</div>
+    <div class="mode-switch">
+      <button class="mode-btn active" id="btn-mode-stream" onclick="PlayerUI.setMode('streaming')">🎧 ฟังเพลิน</button>
+      <button class="mode-btn" id="btn-mode-detective" onclick="PlayerUI.setMode('detective')">🕵️ เจาะลึก & ถกเถียง</button>
+    </div>
+  </div>
 
-        <div class="flagship-banner" onclick="startFlagshipStory()">
-            <span class="flagship-tag">🔥 เรื่องหลักประจำสัปดาห์ (Canon)</span>
-            <div class="flagship-title">คดีปริศนาคืนพระจันทร์สีเลือด</div>
-            <div class="flagship-desc">เหตุการณ์เดียวกัน 3 มุมมอง ที่คนทั้งเว็บกำลังสืบหาความจริง</div>
-        </div>
-
-        <div class="genre-grid">
-            <div class="genre-card" onclick="selectGenre('horror')">
-                <span class="genre-icon">👻</span>
-                <span class="genre-name">สยองขวัญ & ลี้ลับ</span>
-                <span class="genre-sub">อาถรรพ์ สถานที่ร้าง</span>
-            </div>
-            <div class="genre-card" onclick="selectGenre('karma')">
-                <span class="genre-icon">⚖️</span>
-                <span class="genre-name">กฎแห่งกรรม</span>
-                <span class="genre-sub">เรื่องเล่าชาวบ้าน คติธรรม</span>
-            </div>
-            <div class="genre-card" onclick="selectGenre('detective')">
-                <span class="genre-icon">🕵️</span>
-                <span class="genre-name">สืบสวน & หักมุม</span>
-                <span class="genre-sub">คดีปิดตาย จับผิดเวลา</span>
-            </div>
-            <div class="genre-card" onclick="selectGenre('drama')">
-                <span class="genre-icon">💔</span>
-                <span class="genre-name">ความลับตระกูล</span>
-                <span class="genre-sub">มรดก แรงแค้น ซ่อนเงื่อน</span>
-            </div>
-            <div class="genre-card" onclick="selectGenre('scifi')">
-                <span class="genre-icon">🚀</span>
-                <span class="genre-name">ไซไฟ & ลูปเวลา</span>
-                <span class="genre-sub">มิติคู่ขนาน อนาคต</span>
-            </div>
-            <div class="genre-card" onclick="selectGenre('fantasy')">
-                <span class="genre-icon">⚔️</span>
-                <span class="genre-name">แฟนตาซี & ผจญภัย</span>
-                <span class="genre-sub">คำสาปโบราณ ดินแดนลับ</span>
-            </div>
-        </div>
+  <!-- LOBBY VIEW -->
+  <div class="lobby" id="lobby-view">
+    <div class="flagship-card" onclick="PlayerUI.startFlagship()">
+      <span class="flagship-tag">🔥 เรื่องเด่นประจำสัปดาห์</span>
+      <div class="flagship-title">คดีปริศนาคืนพระจันทร์สีเลือด</div>
+      <div class="flagship-desc">เหตุการณ์ประหลาดในคฤหาสน์ปิดตายที่ตัวละครทั้ง 3 ต่างซ่อนความลับไว้คนละด้าน กดเพื่อเริ่มฟังทันที</div>
     </div>
 
-    <!-- 2. แถบควบคุมด้านบน -->
-    <div class="top-bar">
-        <button class="btn-menu" onclick="openLobby()">☰ เปลี่ยนแนว</button>
-        <div class="ep-status" id="header-status">บทที่ 1 / 6</div>
+    <div class="section-title">เลือกแนวเรื่องที่สนใจ (ระบบคัดกรองตามค่าน้ำหนักความนิยม)</div>
+    <div class="genre-grid" id="genre-grid"></div>
+  </div>
+
+  <!-- PLAYER VIEW -->
+  <div class="player" id="player-view">
+    <div class="story-header">
+      <button class="btn-back" onclick="PlayerUI.showLobby()">← เปลี่ยนแนว</button>
+      <div class="ep-indicator" id="ep-indicator">บทที่ 1 / 6</div>
     </div>
-    <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+    <div class="progress-wrap"><div class="progress-fill" id="progress-fill"></div></div>
 
-    <!-- 3. กราฟไทม์ไลน์ตัวละคร -->
-    <div class="timeline-section">
-        <div class="timeline-label">
-            <span>⏱️ กราฟไทม์ไลน์ (กดจุดเพื่อย้อนฟัง)</span>
-            <span id="time-clock">21:30 น.</span>
-        </div>
-        <div class="timeline-nodes" id="timeline-nodes"></div>
-    </div>
-
-    <!-- 4. แถบสลับมุมมองตัวละคร -->
-    <div class="pov-section" id="pov-bar"></div>
-
-    <!-- 5. พื้นที่อ่านเนื้อเรื่อง -->
-    <div class="reader-box" id="reader-box"></div>
-
-    <!-- 6. แผงควบคุมเสียงและการเล่น -->
-    <div class="control-dock">
-        <div class="audio-row">
-            <button class="btn-ctrl" id="btn-ambient" onclick="toggleAmbient()">🌧️ ซาวด์บรรยากาศ</button>
-            <button class="btn-ctrl" id="btn-tts" onclick="toggleTTS()">🔊 เสียงเล่าเรื่อง</button>
-            <select class="btn-ctrl" id="sleep-timer" onchange="setSleepTimer()" style="flex:0.8;">
-                <option value="0">⏱️ ปิดเวลา</option>
-                <option value="15">15 นาที</option>
-                <option value="30">30 นาที</option>
-            </select>
-        </div>
-        <div class="action-row">
-            <button class="btn-primary" id="btn-next" onclick="nextChapter()">ฟังบทต่อไป (บทที่ 2) ➔</button>
-            <button class="btn-auto" id="btn-auto" onclick="toggleAutoPlay()">🔄 Auto: ปิด</button>
-        </div>
+    <!-- DETECTIVE TIMELINE DRAWER -->
+    <div class="detective-panel" id="detective-panel">
+      <div class="timeline-bar" id="timeline-bar">
+        <div class="timeline-line"></div>
+      </div>
+      <div class="cast-status-box" id="cast-status-box"></div>
     </div>
 
-    <!-- 7. หน้าต่างสรุปผลนักสืบเมื่อจบเรื่อง -->
-    <div class="summary-modal hidden" id="summary-modal">
-        <div class="summary-card">
-            <div style="font-size:0.85rem; color:var(--text-muted);">จบการสืบสวนทั้ง 6 บท</div>
-            <h3 style="margin-top:4px;" id="sum-title">สรุปผลเส้นทางของคุณ</h3>
-            <div class="stat-big" id="sum-score">85%</div>
-            <p style="font-size:0.85rem; color:#cbd5e1;" id="sum-desc">คุณสลับมุมมองตัวละครและค้นพบความลับที่ซ่อนอยู่ในไทม์ไลน์ได้เกือบทั้งหมด</p>
-            <button class="btn-share" onclick="copyShareText()">📋 คัดลอกผลลัพธ์แชร์ลงโซเชียล</button>
-            <button class="btn-restart" onclick="startNewRandomStory()">🎲 สุ่มฟังคดีใหม่ในแนวเดิม</button>
-        </div>
+    <!-- READER -->
+    <div class="reader-box" id="reader-box">
+      <div class="arc-badge" id="arc-badge">ปูเรื่อง & เปิดปม</div>
+      <div class="story-title-main" id="story-title-main">กำลังโหลดเรื่องเล่า...</div>
+      <div id="story-paragraphs"></div>
     </div>
+
+    <!-- COMMUNITY DEBATE BOX -->
+    <div class="debate-box" id="debate-box">
+      <div class="debate-title">💬 กระดานถกเถียงและโหวตทฤษฎี (ส่งผลต่อค่าน้ำหนักเรื่องถัดไป)</div>
+      <div class="theory-btns" id="theory-btns"></div>
+      <div class="debate-input-row">
+        <input type="text" class="debate-input" id="debate-input" placeholder="พิมพ์ข้อสันนิษฐานของคุณ...">
+        <button class="btn-send-debate" onclick="PlayerUI.submitDebate()">ส่ง</button>
+      </div>
+    </div>
+
+    <!-- POV QUICK SWITCHER -->
+    <div class="pov-strip" id="pov-strip"></div>
+
+    <!-- CONTROLS -->
+    <div class="controls">
+      <div class="control-row">
+        <button class="btn-ctrl" id="btn-tts" onclick="PlayerUI.toggleTTS()">🔊 อ่านเสียง</button>
+        <button class="btn-ctrl" id="btn-ambient" onclick="PlayerUI.toggleAmbient()">🌧️ ซาวด์ฝน</button>
+        <button class="btn-ctrl" id="btn-auto" onclick="PlayerUI.toggleAuto()">🔄 Auto: ปิด</button>
+      </div>
+      <button class="btn-primary" id="btn-next" onclick="PlayerUI.nextEpisode()">ฟังบทถัดไป ➔</button>
+    </div>
+  </div>
 </div>
 
-<!-- โหลดโมดูลหลักทั้ง 4 ไฟล์ -->
+<!-- END SUMMARY MODAL -->
+<div class="modal-backdrop" id="summary-modal">
+  <div class="modal-card">
+    <div class="arc-badge">สรุปผลการสืบสวนของคุณ</div>
+    <div class="modal-score" id="modal-score">75%</div>
+    <div class="modal-text" id="modal-text">คุณติดตามเบาะแสและสลับมุมมองตัวละครได้ครบถ้วน</div>
+    <button class="btn-primary" style="margin-bottom:8px;" onclick="PlayerUI.copyShareText()">📋 คัดลอกข้อความแชร์ทฤษฎี</button>
+    <button class="btn-ctrl" style="width:100%;" onclick="PlayerUI.closeSummaryAndNext()">ฟังเรื่องใหม่ในแนวนี้ต่อ ➔</button>
+  </div>
+</div>
+
 <script src="js/worldState.js"></script>
 <script src="js/storyBlueprint.js"></script>
 <script src="js/castManager.js"></script>
-<script src="js/playerUI.js"></script>
-
-<!-- เชื่อมต่อระบบเก็บข้อมูลวิจัยพฤติกรรมผู้ฟังอัตโนมัติ -->
 <script src="js/analytics.js"></script>
+<script src="js/playerUI.js"></script>
 </body>
 </html>
