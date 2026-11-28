@@ -2,195 +2,180 @@
 <html lang="th">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>BobStory Studio | แพลตฟอร์มเรื่องเล่าสืบสวน 2 โหมด</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BobStory Studio | แพลตฟอร์มเรื่องเล่าสืบสวนหลายมุมมอง</title>
     <style>
         :root {
-            --bg-main: #0b0c10;
-            --bg-card: #151821;
-            --bg-elevated: #1f2430;
-            --text-primary: #f1f5f9;
-            --text-secondary: #94a3b8;
-            --accent: #e11d48;
-            --accent-glow: rgba(225, 29, 72, 0.25);
-            --border: #2a303c;
+            --bg-dark: #0f1115;
+            --card-bg: #181b22;
+            --text-main: #f1f5f9;
+            --text-muted: #94a3b8;
+            --accent: #ef4444;
+            --border-color: #2d3340;
         }
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Sarabun', -apple-system, BlinkMacSystemFont, sans-serif; }
-        body { background: var(--bg-main); color: var(--text-primary); line-height: 1.65; padding-bottom: 110px; }
-        .container { max-width: 760px; margin: 0 auto; padding: 14px; }
+        body { background-color: var(--bg-dark); color: var(--text-main); line-height: 1.6; padding-bottom: 100px; }
+        .container { max-width: 720px; margin: 0 auto; padding: 16px; }
+        
+        /* Header & Mode Switch */
+        header { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--border-color); margin-bottom: 20px; }
+        .brand { font-size: 1.3rem; font-weight: 800; letter-spacing: 0.5px; display: flex; align-items: center; gap: 8px; }
+        .mode-toggle { display: flex; background: var(--card-bg); border-radius: 20px; padding: 4px; border: 1px solid var(--border-color); }
+        .mode-btn { background: transparent; border: none; color: var(--text-muted); padding: 6px 14px; border-radius: 16px; font-size: 0.85rem; cursor: pointer; font-weight: 600; transition: 0.2s; }
+        .mode-btn.active { background: var(--accent); color: #fff; }
 
-        /* Top Bar & Dual Mode Switch */
-        .topbar { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; background: var(--bg-card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 50; }
-        .brand { font-weight: 800; font-size: 1.1rem; color: var(--accent); display: flex; align-items: center; gap: 6px; cursor: pointer; }
-        .mode-switch { display: flex; background: var(--bg-main); border-radius: 20px; padding: 3px; border: 1px solid var(--border); }
-        .mode-btn { border: none; background: transparent; color: var(--text-secondary); padding: 6px 12px; border-radius: 16px; font-size: 0.82rem; font-weight: 600; cursor: pointer; transition: 0.2s; }
-        .mode-btn.active { background: var(--accent); color: #fff; box-shadow: 0 2px 8px var(--accent-glow); }
+        /* Lobby & Genres */
+        .flagship-banner { background: linear-gradient(135deg, #1e222d 0%, #2a181d 100%); border: 1px solid var(--accent); border-radius: 16px; padding: 20px; margin-bottom: 24px; cursor: pointer; transition: transform 0.2s; }
+        .flagship-banner:hover { transform: translateY(-2px); }
+        .badge { display: inline-block; background: var(--accent); color: #fff; font-size: 0.75rem; padding: 2px 10px; border-radius: 12px; font-weight: 700; margin-bottom: 8px; }
+        .genre-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+        .genre-card { background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 14px; padding: 16px; cursor: pointer; transition: 0.2s; }
+        .genre-card:hover { border-color: var(--accent); }
+        .genre-icon { font-size: 1.8rem; margin-bottom: 6px; }
+        .genre-title { font-weight: 700; font-size: 1rem; margin-bottom: 4px; }
+        .genre-desc { font-size: 0.8rem; color: var(--text-muted); }
 
-        /* Genre Lobby Modal */
-        .lobby-overlay { position: fixed; inset: 0; background: rgba(11, 12, 16, 0.96); z-index: 100; overflow-y: auto; padding: 20px 14px; }
-        .lobby-box { max-width: 680px; margin: 0 auto; }
-        .flagship-card { background: linear-gradient(135deg, #1e1b4b, #31102f); border: 1px solid var(--accent); border-radius: 14px; padding: 16px; margin-bottom: 18px; cursor: pointer; }
-        .flagship-tag { display: inline-block; background: var(--accent); color: #fff; font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: 6px; margin-bottom: 6px; }
-        .genre-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
-        .genre-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 14px; cursor: pointer; transition: 0.2s; }
-        .genre-card:hover { border-color: var(--accent); transform: translateY(-2px); }
-        .genre-icon { font-size: 1.6rem; margin-bottom: 4px; }
-        .genre-title { font-weight: 700; font-size: 0.95rem; }
-        .genre-desc { font-size: 0.78rem; color: var(--text-secondary); }
+        /* Player Area */
+        .hidden { display: none !important; }
+        .top-controls { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+        .btn-outline { background: transparent; border: 1px solid var(--border-color); color: var(--text-main); padding: 6px 12px; border-radius: 10px; cursor: pointer; font-size: 0.85rem; }
+        .progress-bar { height: 6px; background: var(--border-color); border-radius: 4px; overflow: hidden; margin-bottom: 16px; }
+        .progress-fill { height: 100%; background: var(--accent); width: 16%; transition: width 0.3s; }
 
-        /* Detective Timeline & Debate Section (Hidden in Streaming Mode) */
-        .detective-panel { display: none; background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 14px; }
-        .detective-panel.visible { display: block; }
-        .timeline-track { display: flex; justify-content: space-between; align-items: center; margin: 12px 0; position: relative; padding: 0 8px; }
-        .timeline-track::before { content: ''; position: absolute; left: 16px; right: 16px; top: 50%; height: 2px; background: var(--border); z-index: 1; }
-        .t-node { width: 32px; height: 32px; border-radius: 50%; background: var(--bg-elevated); border: 2px solid var(--border); color: var(--text-secondary); font-size: 0.78rem; font-weight: 700; display: flex; align-items: center; justify-content: center; position: relative; z-index: 2; cursor: pointer; }
-        .t-node.active { border-color: var(--accent); background: var(--accent); color: #fff; transform: scale(1.12); }
-        .t-node.visited { border-color: var(--accent); color: var(--text-primary); }
+        /* Timeline Board (Detective Mode) */
+        .detective-panel { background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 14px; padding: 14px; margin-bottom: 16px; }
+        .timeline-nodes { display: flex; justify-content: space-between; margin: 12px 0; position: relative; }
+        .node-btn { width: 36px; height: 36px; border-radius: 50%; background: var(--bg-dark); border: 2px solid var(--border-color); color: var(--text-main); font-weight: 700; cursor: pointer; z-index: 2; }
+        .node-btn.active { border-color: var(--accent); background: var(--accent); color: #fff; }
 
-        /* Story Card & Procedural Canvas */
-        .story-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; margin-bottom: 14px; }
-        .canvas-wrapper { width: 100%; height: 170px; background: #09090b; border-bottom: 1px solid var(--border); position: relative; }
-        #sceneCanvas { width: 100%; height: 100%; display: block; }
-        .story-body { padding: 18px; }
-        .chapter-meta { display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--accent); font-weight: 700; margin-bottom: 6px; }
-        .story-title { font-size: 1.25rem; font-weight: 800; margin-bottom: 14px; }
-        .story-para { font-size: 1.05rem; margin-bottom: 14px; color: #e2e8f0; padding: 8px 10px; border-radius: 8px; transition: 0.25s; }
-        .story-para.reading { background: var(--accent-glow); border-left: 3px solid var(--accent); }
-        .char-tag { color: #38bdf8; font-weight: 700; }
+        /* Story Card */
+        .story-card { background: var(--card-bg); border-radius: 16px; padding: 20px; border: 1px solid var(--border-color); margin-bottom: 16px; }
+        .chapter-meta { font-size: 0.85rem; color: var(--accent); font-weight: 700; margin-bottom: 6px; }
+        .story-text { font-size: 1.08rem; line-height: 1.85; color: #e2e8f0; white-space: pre-line; }
 
-        /* Quick Character POV Bar */
-        .pov-bar { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 12px; }
-        .pov-btn { flex: 1; min-width: 110px; background: var(--bg-elevated); border: 1px solid var(--border); color: var(--text-primary); padding: 8px 10px; border-radius: 10px; font-size: 0.82rem; font-weight: 600; cursor: pointer; text-align: center; }
-        .pov-btn.active { border-color: var(--accent); background: var(--accent-glow); color: #fff; }
+        /* POV Switcher */
+        .pov-bar { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 16px; }
+        .pov-btn { background: var(--card-bg); border: 1px solid var(--border-color); color: var(--text-main); padding: 8px 14px; border-radius: 20px; font-size: 0.85rem; cursor: pointer; white-space: nowrap; }
+        .pov-btn.active { background: var(--accent); border-color: var(--accent); font-weight: 700; }
 
-        /* Debate Box */
-        .debate-box { margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--border); }
-        .debate-options { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
-        .vote-chip { background: var(--bg-elevated); border: 1px solid var(--border); color: var(--text-primary); padding: 5px 10px; border-radius: 14px; font-size: 0.78rem; cursor: pointer; }
-        .vote-chip.voted { background: var(--accent); border-color: var(--accent); color: #fff; }
-        .debate-input-row { display: flex; gap: 6px; margin-top: 8px; }
-        .debate-input { flex: 1; background: var(--bg-main); border: 1px solid var(--border); color: #fff; padding: 8px 10px; border-radius: 8px; font-size: 0.85rem; }
-        .btn-primary { background: var(--accent); color: #fff; border: none; padding: 8px 14px; border-radius: 8px; font-weight: 700; cursor: pointer; }
+        /* Debate Area (Detective Mode) */
+        .debate-box { background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 14px; padding: 16px; margin-top: 16px; }
+        .debate-input-row { display: flex; gap: 8px; margin-top: 10px; }
+        .debate-input { flex: 1; background: var(--bg-dark); border: 1px solid var(--border-color); color: #fff; padding: 10px; border-radius: 10px; }
+        .btn-primary { background: var(--accent); color: #fff; border: none; padding: 10px 18px; border-radius: 10px; font-weight: 700; cursor: pointer; }
 
-        /* Sponsor Standby Slot (Hidden when MASTER_ONLINE = false) */
-        .sponsor-slot { display: none; background: rgba(255, 255, 255, 0.04); border: 1px dashed var(--border); border-radius: 10px; padding: 12px; margin-bottom: 12px; font-size: 0.85rem; }
+        /* Sponsor Standby Slot (ซ่อนไว้จนกว่าจะเปิดระบบออนไลน์) */
+        #sponsor-slot-container {
+            background: linear-gradient(90deg, #1e2430, #161a22);
+            border: 1px dashed #475569;
+            border-radius: 12px;
+            padding: 14px;
+            margin: 14px 0;
+            font-size: 0.9rem;
+            color: #cbd5e1;
+        }
 
-        /* Bottom Floating Audio Controls */
-        .player-dock { position: fixed; bottom: 0; left: 0; right: 0; background: rgba(21, 24, 33, 0.96); backdrop-filter: blur(8px); border-top: 1px solid var(--border); padding: 10px 14px; z-index: 60; }
-        .dock-inner { max-width: 760px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-        .ctrl-btn { background: var(--bg-elevated); border: 1px solid var(--border); color: var(--text-primary); padding: 8px 12px; border-radius: 10px; font-size: 0.82rem; font-weight: 600; cursor: pointer; }
-        .ctrl-btn.active { border-color: var(--accent); color: var(--accent); }
-
-        /* End Summary Modal */
-        .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.85); z-index: 120; align-items: center; justify-content: center; padding: 16px; }
-        .modal-card { background: var(--bg-card); border: 1px solid var(--accent); border-radius: 16px; padding: 20px; max-width: 440px; width: 100%; text-align: center; }
+        /* Floating Audio Bar */
+        .bottom-bar { position: fixed; bottom: 0; left: 0; right: 0; background: rgba(15, 17, 21, 0.95); backdrop-filter: blur(10px); border-top: 1px solid var(--border-color); padding: 12px 16px; z-index: 50; }
+        .bottom-inner { max-width: 720px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
     </style>
 </head>
 <body>
 
-    <!-- Top Navigation & Dual-Mode Switch -->
-    <div class="topbar">
-        <div class="brand" onclick="PlayerUI.openLobby()">☰ BobStory</div>
-        <div class="mode-switch">
-            <button id="btnModeStream" class="mode-btn active" onclick="PlayerUI.setMode('stream')">🎧 ฟังเพลิน</button>
-            <button id="btnModeDetective" class="mode-btn" onclick="PlayerUI.setMode('detective')">🕵️ เจาะลึก & ถกเถียง</button>
+<div class="container">
+    <header>
+        <div class="brand">🎙️ BobStory <span style="font-size:0.75rem; color:var(--text-muted); font-weight:400;">Studio</span></div>
+        <div class="mode-toggle">
+            <button id="btn-mode-stream" class="mode-btn active" onclick="PlayerUI.setMode('stream')">🎧 ฟังเพลิน</button>
+            <button id="btn-mode-detective" class="mode-btn" onclick="PlayerUI.setMode('detective')">🕵️ เจาะลึก</button>
         </div>
-    </div>
+    </header>
 
-    <!-- Genre Selection Lobby -->
-    <div id="genreLobby" class="lobby-overlay">
-        <div class="lobby-box">
-            <h2 style="margin-bottom: 4px;">🎙️ คืนนี้อยากฟังเรื่องแนวไหน?</h2>
-            <p style="color: var(--text-secondary); font-size: 0.88rem; margin-bottom: 14px;">เลือกบรรยากาศที่ชอบ ระบบจะสุ่มสร้างคดีใหม่ความยาว 6 บทพร้อมภาพประกอบสด</p>
-
-            <div class="flagship-card" onclick="PlayerUI.startFlagship()">
-                <span class="flagship-tag">🔥 เรื่องหลักประจำสัปดาห์</span>
-                <div style="font-weight: 800; font-size: 1.05rem;">คดีปริศนาคืนพระจันทร์สีเลือด (ฉบับเต็ม 6 บท)</div>
-                <div style="font-size: 0.82rem; color: #cbd5e1;">ร่วมสืบสวนและถกเถียงทฤษฎีไปพร้อมกับผู้ฟังทั้งแพลตฟอร์ม</div>
-            </div>
-
-            <div class="genre-grid" id="genreGrid"></div>
-        </div>
-    </div>
-
-    <div class="container">
-        <!-- Detective & Debate Panel (Visible only in Detective Mode) -->
-        <div id="detectivePanel" class="detective-panel">
-            <div style="display: flex; justify-content: space-between; align-items: center;">
-                <span style="font-weight: 700; font-size: 0.9rem;">🗺️ เส้นทางไทม์ไลน์ (กดจุดเพื่อย้อนเวลา)</span>
-                <span id="castStatusBadge" style="font-size: 0.78rem; color: var(--accent);">ผู้เล่าหลัก: บุคคลที่ 3</span>
-            </div>
-            <div class="timeline-track" id="timelineTrack"></div>
-
-            <div class="debate-box">
-                <div style="font-weight: 700; font-size: 0.88rem;">💬 วงถกเถียงทฤษฎี (ข้อมูลส่งเข้าวิจัยน้ำหนัก AI)</div>
-                <div class="debate-options" id="debateOptions"></div>
-                <div class="debate-input-row">
-                    <input type="text" id="debateInput" class="debate-input" placeholder="พิมพ์ข้อสันนิษฐานของคุณ...">
-                    <button class="btn-primary" onclick="PlayerUI.submitDebate()">ส่งความเห็น</button>
-                </div>
-                <div id="debateFeed" style="margin-top: 8px; font-size: 0.8rem; color: var(--text-secondary);"></div>
-            </div>
+    <!-- หน้าแรก: เลือกแนวเรื่อง (Lobby) -->
+    <section id="lobby-view">
+        <div class="flagship-banner" onclick="PlayerUI.startStory('horror', true)">
+            <span class="badge">🔥 เรื่องหลักประจำสัปดาห์</span>
+            <h2 style="font-size:1.25rem; margin-bottom:4px;">คดีปริศนาเรือนกระจกริมคลอง</h2>
+            <p style="font-size:0.85rem; color:var(--text-muted);">6 บท • ความยาว ~20 นาที • ไร้โฆษณาคั่นกลางเรื่อง 100%</p>
         </div>
 
-        <!-- Sponsor Pre-Roll Standby Slot -->
-        <div id="sponsorPreSlot" class="sponsor-slot"></div>
+        <h3 style="font-size:1rem; margin-bottom:12px; color:var(--text-muted);">เลือกแนวเรื่องที่คุณอยากฟังคืนนี้</h3>
+        <div class="genre-grid" id="genre-list"></div>
+    </section>
 
-        <!-- Quick Character POV Selector (Always accessible) -->
-        <div class="pov-bar" id="povBar"></div>
+    <!-- หน้าเครื่องเล่น (Player View) -->
+    <section id="player-view" class="hidden">
+        <div class="top-controls">
+            <button class="btn-outline" onclick="PlayerUI.backToLobby()">☰ เปลี่ยนแนว</button>
+            <span id="episode-indicator" style="font-size:0.85rem; font-weight:700;">บทที่ 1 / 6</span>
+            <button class="btn-outline" id="btn-ambient" onclick="PlayerUI.toggleAmbient()">🌧️ ซาวด์: ปิด</button>
+        </div>
 
-        <!-- Main Story Box with Live Procedural Canvas -->
+        <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+
+        <!-- โซนเฉพาะโหมดเจาะลึก (Detective Mode) -->
+        <div id="detective-panel" class="detective-panel hidden">
+            <div style="font-size:0.8rem; color:var(--text-muted); display:flex; justify-content:space-between;">
+                <span>📍 เส้นเวลาเหตุการณ์ (กดย้อนฟังได้)</span>
+                <span id="timeline-time">21:30 น.</span>
+            </div>
+            <div class="timeline-nodes" id="timeline-nodes"></div>
+            <div id="cast-status-bar" style="font-size:0.8rem; color:#94a3b8; margin-top:6px;"></div>
+        </div>
+
+        <!-- =========================================================================
+             [พื้นที่วางท่อระบบสปอนเซอร์ - STANDBY SLOT]
+             หมายเหตุสำหรับผู้พัฒนา: 
+             กล่องนี้ถูกปิดการแสดงผลไว้ (class="hidden") โดยไฟล์ js/sponsorEngine.js
+             เมื่อต้องการเปิดรับสปอนเซอร์ในอนาคต ไม่ต้องแก้ไขไฟล์ index.html นี้
+             ให้สั่งเปิดใช้งานผ่าน SponsorEngine.setOnlineStatus(true) ในฝั่งระบบได้เลย
+             ========================================================================= -->
+        <div id="sponsor-slot-container" class="hidden"></div>
+
+        <!-- แถบเลือกมุมมองตัวละคร -->
+        <div class="pov-bar" id="pov-bar"></div>
+
+        <!-- กล่องเนื้อเรื่องหลัก -->
         <div class="story-card">
-            <div class="canvas-wrapper">
-                <canvas id="sceneCanvas"></canvas>
-            </div>
-            <div class="story-body">
-                <div class="chapter-meta">
-                    <span id="chapterBadge">บทที่ 1 / 6</span>
-                    <span id="timeBadge">เวลา 21:30 น.</span>
-                </div>
-                <div class="story-title" id="storyTitle">กำลังโหลดเรื่องเล่า...</div>
-                <div id="storyContent"></div>
-            </div>
+            <div class="chapter-meta" id="chapter-title">บทที่ 1: จุดเริ่มต้น</div>
+            <div class="story-text" id="story-content">กำลังเตรียมบทเล่าเรื่อง...</div>
         </div>
 
-        <!-- Sponsor Post-Roll Breather Standby Slot -->
-        <div id="sponsorPostSlot" class="sponsor-slot"></div>
-    </div>
-
-    <!-- Floating Bottom Controls -->
-    <div class="player-dock">
-        <div class="dock-inner">
-            <button id="btnSpeak" class="ctrl-btn" onclick="PlayerUI.toggleSpeech()">🔊 ฟังเสียงเล่า</button>
-            <button id="btnAmbient" class="ctrl-btn" onclick="PlayerUI.toggleAmbient()">🌧️ ซาวด์ฝน</button>
-            <button id="btnAutoNext" class="ctrl-btn active" onclick="PlayerUI.toggleAutoNext()">🔁 Auto: เปิด</button>
-            <button class="btn-primary" onclick="PlayerUI.nextChapter()">บทถัดไป ➔</button>
-        </div>
-    </div>
-
-    <!-- End of Story Summary Modal -->
-    <div id="summaryModal" class="modal-overlay">
-        <div class="modal-card">
-            <div style="font-size: 2rem; margin-bottom: 6px;">🕵️</div>
-            <h3 style="margin-bottom: 6px;">สรุปผลการสืบสวนของคุณ</h3>
-            <p id="summaryText" style="font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 14px;"></p>
-            <div style="display: flex; gap: 8px; justify-content: center;">
-                <button class="ctrl-btn" onclick="PlayerUI.copyShareCard()">📋 คัดลอกแชร์ทฤษฎี</button>
-                <button class="btn-primary" onclick="PlayerUI.startNewStoryFromModal()">เริ่มเรื่องใหม่ ➔</button>
+        <!-- กระดานถกเถียงทฤษฎี (แสดงเฉพาะโหมดเจาะลึก) -->
+        <div id="debate-panel" class="debate-box hidden">
+            <div style="font-weight:700; font-size:0.95rem;">💬 กระดานถกเถียงทฤษฎี (ส่งค่าน้ำหนักให้ระบบ)</div>
+            <p style="font-size:0.8rem; color:var(--text-muted); margin-top:2px;">คุณคิดว่าใครกุมความลับสำคัญที่สุดในเหตุการณ์นี้?</p>
+            <div id="debate-votes" style="display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;"></div>
+            <div class="debate-input-row">
+                <input type="text" id="debate-input" class="debate-input" placeholder="พิมพ์ข้อสันนิษฐานของคุณ...">
+                <button class="btn-primary" onclick="PlayerUI.submitDebate()">ส่งความเห็น</button>
             </div>
         </div>
+    </section>
+</div>
+
+<!-- แถบควบคุมเสียงด้านล่าง -->
+<div class="bottom-bar hidden" id="bottom-bar">
+    <div class="bottom-inner">
+        <button class="btn-outline" id="btn-tts" onclick="PlayerUI.toggleSpeech()">🔊 อ่านเสียง</button>
+        <button class="btn-outline" id="btn-auto" onclick="PlayerUI.toggleAutoPlay()">🔄 Auto: ปิด</button>
+        <button class="btn-primary" id="btn-next" onclick="PlayerUI.nextChapter()">บทถัดไป ➔</button>
     </div>
+</div>
 
-    <!-- Modular Architecture Scripts -->
-    <script src="js/analytics.js"></script>
-    <script src="js/storyBlueprint.js"></script>
-    <script src="js/worldState.js"></script>
-    <script src="js/castManager.js"></script>
-    <script src="js/sceneCanvas.js"></script>
-    <script src="js/playerUI.js"></script>
+<!-- โหลดโมดูลระบบหลักทั้ง 5 ส่วน -->
+<script src="js/worldState.js"></script>
+<script src="js/storyBlueprint.js"></script>
+<script src="js/castManager.js"></script>
+<script src="js/playerUI.js"></script>
+<script src="js/analytics.js"></script>
 
-    <!-- [STANDBY MODULE] ระบบสปอนเซอร์ช่วงต้นเรื่องและช่วงพักหายใจ (ปิดสวิตช์รอไว้ MASTER_ONLINE = false) -->
-    <!-- เมื่อต้องการเปิดใช้งานในอนาคต สามารถสั่งเปิดจากระยะไกลผ่าน SponsorEngine.setOnlineStatus(true) โดยไม่ต้องแก้ไฟล์ index.html -->
-    <script src="js/sponsorEngine.js"></script>
+<!-- =========================================================================
+     [ระบบสปอนเซอร์ช่วงพักหายใจ - REMOTE FEATURE FLAG READY]
+     หมายเหตุ: โหลดสคริปต์เตรียมพร้อมไว้ในระบบ แต่ปิดการทำงานเริ่มต้น (MASTER_ONLINE = false)
+     รองรับการแยกสิทธิ์ผู้ใช้งาน VIP (ไม่แสดงโฆษณา 100%) และผู้ใช้ทั่วไป (แสดงเฉพาะต้น/ท้ายเรื่อง)
+     ========================================================================= -->
+<script src="js/sponsorEngine.js"></script>
+
 </body>
 </html>

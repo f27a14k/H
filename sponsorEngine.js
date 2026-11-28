@@ -1,154 +1,95 @@
 /**
- * BobStory Studio - Pre-Roll & Post-Roll Sponsor Engine (Breather Ad System)
- * ระบบจัดการสปอนเซอร์ช่วงต้นเรื่องและช่วงพักหายใจท้ายเรื่อง (ไร้โฆษณาแทรกกลางเรื่อง 100%)
+ * ============================================================================
+ * BobStory Sponsor Engine (Pre-Roll & Breather Outro Module)
+ * สถานะเริ่มต้น: STANDBY (ปิดการทำงานไว้ก่อน เพื่อความสะอาดตา 100%)
+ * 
+ * วิธีเปิดใช้งานในอนาคต (โดยไม่ต้องแก้ไขไฟล์ index.html):
+ * 1. เรียกคำสั่ง SponsorEngine.setOnlineStatus(true) หรือเปลี่ยนค่า MASTER_ONLINE เป็น true
+ * 2. ระบบจะตรวจสอบสิทธิ์ผู้ใช้ (isPaidVIP) อัตโนมัติ:
+ *    - หากผู้ใช้จ่ายเงิน / เป็น VIP -> ปิดสปอนเซอร์ทั้งหมด 100% (Ad-Free Guarantee)
+ *    - หากผู้ใช้ทั่วไป -> แสดงสปอนเซอร์เฉพาะ "ก่อนเริ่มบทที่ 1" และ "ช่วงพักหายใจหลังจบบทที่ 6"
+ * ============================================================================
  */
 
 const SponsorEngine = {
-    // คลังผู้สนับสนุน (สามารถแก้ไขหรือเพิ่มแบรนด์สินค้าจริงได้ในอนาคต)
-    sponsors: [
-        {
-            id: 'sp_coffee',
-            brand: 'กาแฟดำสกัดเย็น ตรา ดึกดื่น',
-            tagline: 'เพื่อนคู่ใจของคนนอนดึกและนักสืบยามค่ำคืน',
-            introScript: 'ก่อนจะดำดิ่งเข้าสู่เรื่องราวคืนนี้ ขอขอบคุณผู้สนับสนุนใจดี "กาแฟดำสกัดเย็น ตรา ดึกดื่น" ที่อยู่เคียงข้างทุกช่วงเวลาตื่นตัวของคุณ... พร้อมแล้ว เชิญรับฟังเหตุการณ์ได้เลยครับ',
-            outroScript: 'เรื่องราวคืนนี้จบลงแล้ว เชิญพักหายใจ ดื่มน้ำ หรือปรับอารมณ์สักครู่... และขอขอบคุณ "กาแฟดำสกัดเย็น ตรา ดึกดื่น" ที่ร่วมสร้างสรรค์พื้นที่เรื่องเล่าสะอาดตาแห่งนี้ครับ',
-            ctaText: 'ดูรายละเอียดผู้สนับสนุน',
-            ctaUrl: '#sponsor-info'
-        },
-        {
-            id: 'sp_studio',
-            brand: 'BobStory VIP Supporter',
-            tagline: 'ร่วมเป็นส่วนหนึ่งในการสร้างจักรวาลเรื่องเล่าไร้ป๊อปอัปกวนใจ',
-            introScript: 'พื้นที่เรื่องเล่าสะอาดตา ไร้โฆษณากวนใจกลางเรื่องนี้ สนับสนุนโดยกลุ่มผู้ฟัง VIP ที่ร่วมกันหล่อเลี้ยงสตูดิโออิสระของเรา... ขอให้สนุกกับการไขปริศนาคืนนี้ครับ',
-            outroScript: 'จบลงไปแล้วสำหรับคดีนี้ เชิญพักหายใจและร่วมถกเถียงทฤษฎีกับเพื่อนนักสืบได้เลยครับ หากคุณชอบประสบการณ์ไร้โฆษณาแทรก สามารถร่วมสนับสนุนสตูดิโอของเราได้ทุกเมื่อครับ',
-            ctaText: 'ร่วมสนับสนุนสตูดิโอ',
-            ctaUrl: '#support-studio'
-        }
-    ],
+    // [สวิตช์หลัก] ตั้งค่าเป็น false เพื่อปิดระบบไว้ก่อน (Standby Mode)
+    MASTER_ONLINE: false,
 
-    currentSponsor: null,
-    breatherTimer: null,
+    // [ตัวแปรสิทธิ์สมาชิก] เช็กร่วมกับระบบสมาชิกในอนาคต (true = จ่ายเงินแล้ว ปิดโฆษณาทั้งหมด)
+    isPaidVIP: localStorage.getItem('bobstory_vip_status') === 'true',
+
+    // คลังข้อมูลผู้สนับสนุน (สามารถอัปเดตผ่าน Remote Config หรือไฟล์นี้ได้ทันที)
+    activeSponsor: {
+        brandName: "กาแฟดำพร้อมดื่ม รสเข้มข้น",
+        preRollScript: "ก่อนเข้าสู่เรื่องราวคืนนี้ ขอขอบคุณผู้สนับสนุนใจดี 'กาแฟดำพร้อมดื่ม' ที่อยู่เคียงข้างทุกช่วงเวลาลุ้นระทึกของคุณ... เชิญดำดิ่งสู่เหตุการณ์ได้เลยครับ",
+        outroBreatherScript: "จบลงไปแล้วสำหรับเรื่องราวคืนนี้ เชิญพักหายใจ ดื่มน้ำ หรือแลกเปลี่ยนทฤษฎีกับเพื่อนๆ ได้ตามสบาย... และขอขอบคุณ 'กาแฟดำพร้อมดื่ม' ที่ร่วมสนับสนุนพื้นที่เรื่องเล่าสะอาดตาแห่งนี้ครับ"
+    },
 
     init() {
-        this.pickSponsor();
-        this.injectSponsorBanner();
-        this.hookIntoPlayer();
+        console.log("[SponsorEngine] โหลดโมดูลสำเร็จ | สถานะออนไลน์:", this.MASTER_ONLINE);
+        this.syncUI();
     },
 
-    pickSponsor() {
-        const idx = Math.floor(Math.random() * this.sponsors.length);
-        this.currentSponsor = this.sponsors[idx];
+    // ฟังก์ชันสำหรับสั่งเปิด-ปิดระบบจากระยะไกล (Remote Command) โดยไม่ต้องแก้ index.html
+    setOnlineStatus(status) {
+        this.MASTER_ONLINE = Boolean(status);
+        console.log("[SponsorEngine] อัปเดตสถานะออนไลน์เป็น:", this.MASTER_ONLINE);
+        this.syncUI();
     },
 
-    // สร้างกล่องแสดงผู้สนับสนุนแบบเรียบหรู ไม่กะพริบ ไม่บังจอ
-    injectSponsorBanner() {
-        const storyContainer = document.getElementById('story-display') || document.querySelector('main') || document.body;
-        if (!storyContainer || document.getElementById('bob-sponsor-slot')) return;
-
-        const slot = document.createElement('div');
-        slot.id = 'bob-sponsor-slot';
-        slot.style.cssText = `
-            margin: 16px 0;
-            padding: 14px 18px;
-            background: rgba(255, 255, 255, 0.04);
-            border-left: 3px solid #f59e0b;
-            border-radius: 8px;
-            font-size: 0.9rem;
-            color: #d1d5db;
-            transition: all 0.3s ease;
-        `;
-        storyContainer.prepend(slot);
-        this.renderSlot('intro');
+    // ฟังก์ชันอัปเดตสิทธิ์ VIP ของผู้ใช้งาน
+    setVIPStatus(isVip) {
+        this.isPaidVIP = Boolean(isVip);
+        localStorage.setItem('bobstory_vip_status', this.isPaidVIP);
+        this.syncUI();
     },
 
-    renderSlot(phase) {
-        const slot = document.getElementById('bob-sponsor-slot');
-        if (!slot || !this.currentSponsor) return;
+    // ตรวจสอบว่าควรแสดงสปอนเซอร์ในจังหวะปัจจุบันหรือไม่ (1 = ต้นเรื่อง, 6 = พักหายใจท้ายเรื่อง)
+    renderSlot(chapterNumber) {
+        const slotEl = document.getElementById('sponsor-slot-container');
+        if (!slotEl) return;
 
-        if (phase === 'intro') {
-            this.trackImpression('intro_view');
-            slot.style.display = 'block';
-            slot.innerHTML = `
-                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-                    <span style="font-size:0.75rem; color:#f59e0b; font-weight:600; letter-spacing:0.5px;">🎙️ ผู้สนับสนุนช่วงต้นเรื่อง (ไร้โฆษณากลางเรื่อง)</span>
-                    <span style="font-size:0.75rem; color:#9ca3af;">${this.currentSponsor.brand}</span>
-                </div>
-                <p style="margin:0; line-height:1.6; color:#e5e7eb;">"${this.currentSponsor.introScript}"</p>
+        // กฎเหล็ก: ถ้าระบบยังไม่เปิดออนไลน์ หรือ ผู้ใช้จ่ายเงิน (VIP) แล้ว -> ซ่อนทันที 100%
+        if (!this.MASTER_ONLINE || this.isPaidVIP) {
+            slotEl.classList.add('hidden');
+            slotEl.innerHTML = '';
+            return;
+        }
+
+        // แสดงเฉพาะบทที่ 1 (ต้นเรื่อง) และ บทที่ 6 (ช่วงพักหายใจท้ายเรื่อง) เท่านั้น
+        if (chapterNumber === 1) {
+            slotEl.innerHTML = `
+                <div style="font-size:0.75rem; color:#94a3b8; margin-bottom:4px;">☕ ผู้สนับสนุนช่วงต้นเรื่อง</div>
+                <div>${this.activeSponsor.preRollScript}</div>
             `;
-        } else if (phase === 'mid') {
-            // ระหว่างบทที่ 1-6 ซ่อนกล่องสปอนเซอร์ทั้งหมดเพื่อความบริสุทธิ์ของเนื้อเรื่อง 100%
-            slot.style.display = 'none';
-        } else if (phase === 'outro') {
-            this.trackImpression('outro_breather_view');
-            slot.style.display = 'block';
-            slot.innerHTML = `
-                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-                    <span style="font-size:0.75rem; color:#10b981; font-weight:600;">☕ ช่วงพักหายใจท้ายเรื่อง (Breather Outro)</span>
-                    <span style="font-size:0.75rem; color:#9ca3af;">${this.currentSponsor.brand}</span>
-                </div>
-                <p style="margin:0 0 8px 0; line-height:1.6; color:#e5e7eb;">"${this.currentSponsor.outroScript}"</p>
-                <div id="breather-countdown" style="font-size:0.8rem; color:#9ca3af;">พักผ่อนตามสบาย... ระบบจะพร้อมสำหรับเรื่องถัดไปใน 15 วินาที</div>
+            slotEl.classList.remove('hidden');
+            this.recordMetric('pre_roll_view');
+        } else if (chapterNumber === 6) {
+            slotEl.innerHTML = `
+                <div style="font-size:0.75rem; color:#94a3b8; margin-bottom:4px;">🌿 ช่วงพักหายใจท้ายเรื่อง & ผู้สนับสนุน</div>
+                <div>${this.activeSponsor.outroBreatherScript}</div>
             `;
-            this.startBreatherCountdown(15);
+            slotEl.classList.remove('hidden');
+            this.recordMetric('outro_breather_view');
+        } else {
+            // บทที่ 2 - 5: บริสุทธิ์ 100% ห้ามแทรกเด็ดขาด
+            slotEl.classList.add('hidden');
+            slotEl.innerHTML = '';
         }
     },
 
-    startBreatherCountdown(seconds) {
-        if (this.breatherTimer) clearInterval(this.breatherTimer);
-        let remaining = seconds;
-        const el = document.getElementById('breather-countdown');
-        this.breatherTimer = setInterval(() => {
-            remaining--;
-            if (el) {
-                if (remaining > 0) {
-                    el.textContent = `พักผ่อนตามสบาย... พร้อมเข้าสู่เรื่องถัดไปใน ${remaining} วินาที`;
-                } else {
-                    el.textContent = `✨ พักหายใจเรียบร้อย พร้อมรับฟังเรื่องราวใหม่ได้ทันที`;
-                    clearInterval(this.breatherTimer);
-                }
-            }
-        }, 1000);
+    syncUI() {
+        if (typeof WorldState !== 'undefined' && WorldState.currentChapter) {
+            this.renderSlot(WorldState.currentChapter);
+        }
     },
 
-    // เชื่อมต่อกับจังหวะบทของ WorldState อัตโนมัติ
-    hookIntoPlayer() {
-        setInterval(() => {
-            if (typeof WorldState !== 'undefined') {
-                const ep = WorldState.currentEpisode || 1;
-                const total = WorldState.totalEpisodes || 6;
-                if (ep === 1) {
-                    if (this._lastPhase !== 'intro') {
-                        this._lastPhase = 'intro';
-                        this.renderSlot('intro');
-                    }
-                } else if (ep > 1 && ep < total) {
-                    if (this._lastPhase !== 'mid') {
-                        this._lastPhase = 'mid';
-                        this.renderSlot('mid');
-                    }
-                } else if (ep >= total) {
-                    if (this._lastPhase !== 'outro') {
-                        this._lastPhase = 'outro';
-                        this.renderSlot('outro');
-                    }
-                }
-            }
-        }, 800);
-    },
-
-    // บันทึกสถิติสปอนเซอร์ส่งเข้าห้องวิจัย (research.html)
-    trackImpression(eventType) {
-        try {
-            const key = 'bobstory_sponsor_metrics';
-            const data = JSON.parse(localStorage.getItem(key) || '{"intro_view":0,"outro_breather_view":0}');
-            data[eventType] = (data[eventType] || 0) + 1;
-            data.lastBrand = this.currentSponsor ? this.currentSponsor.brand : '';
-            data.updatedAt = new Date().toISOString();
-            localStorage.setItem(key, JSON.stringify(data));
-        } catch (e) {}
+    // บันทึกสถิติการเข้าถึงส่งเข้าห้องวิจัย (research.html)
+    recordMetric(eventType) {
+        const metrics = JSON.parse(localStorage.getItem('bobstory_sponsor_metrics') || '{"pre_roll_view":0,"outro_breather_view":0}');
+        metrics[eventType] = (metrics[eventType] || 0) + 1;
+        localStorage.setItem('bobstory_sponsor_metrics', JSON.stringify(metrics));
     }
 };
 
-document.addEventListener('DOMContentLoaded', () => {
-    SponsorEngine.init();
-});
+window.addEventListener('DOMContentLoaded', () => SponsorEngine.init());
