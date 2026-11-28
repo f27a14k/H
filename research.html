@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BobStory Studio - ระบบวิจัยและวิเคราะห์พฤติกรรมผู้ฟัง</title>
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-main: #0b0d11;
+            --bg-card: #141820;
+            --bg-panel: #1b202b;
+            --accent: #3b82f6;
+            --accent-green: #10b981;
+            --accent-amber: #f59e0b;
+            --accent-red: #ef4444;
+            --text-main: #f3f4f6;
+            --text-muted: #9ca3af;
+            --border: #262d3d;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Prompt', sans-serif; }
+        body {
+            background: var(--bg-main);
+            color: var(--text-main);
+            padding: 20px;
+            line-height: 1.6;
+        }
+        .container {
+            max-width: 960px;
+            margin: 0 auto;
+        }
+        .topbar {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            background: var(--bg-card);
+            padding: 18px 24px;
+            border-radius: 16px;
+            border: 1px solid var(--border);
+            margin-bottom: 20px;
+        }
+        .title-group h1 { font-size: 1.25rem; font-weight: 600; color: #fff; }
+        .title-group p { font-size: 0.85rem; color: var(--text-muted); }
+        .btn-group { display: flex; flex-wrap: wrap; gap: 8px; }
+        .btn {
+            padding: 8px 14px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background: var(--bg-panel);
+            color: var(--text-main);
+            font-size: 0.82rem;
+            cursor: pointer;
+            text-decoration: none;
+            transition: 0.2s;
+        }
+        .btn:hover { border-color: var(--accent); background: #232a38; }
+        .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 500; }
+        .btn-danger { color: #fca5a5; border-color: rgba(239,68,68,0.3); }
+
+        /* KPI Grid */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 14px;
+            margin-bottom: 20px;
+        }
+        .kpi-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 16px 20px;
+        }
+        .kpi-label { font-size: 0.8rem; color: var(--text-muted); margin-bottom: 4px; }
+        .kpi-value { font-size: 1.6rem; font-weight: 700; color: #fff; }
+        .kpi-sub { font-size: 0.75rem; color: var(--accent-green); margin-top: 4px; }
+
+        /* Charts Section */
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+            gap: 18px;
+            margin-bottom: 20px;
+        }
+        @media (max-width: 500px) {
+            .charts-grid { grid-template-columns: 1fr; }
+        }
+        .panel {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 20px;
+        }
+        .panel h2 {
+            font-size: 1rem;
+            font-weight: 600;
+            margin-bottom: 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .bar-row {
+            margin-bottom: 12px;
+        }
+        .bar-meta {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.85rem;
+            margin-bottom: 4px;
+        }
+        .bar-track {
+            width: 100%;
+            height: 10px;
+            background: var(--bg-panel);
+            border-radius: 99px;
+            overflow: hidden;
+        }
+        .bar-fill {
+            height: 100%;
+            border-radius: 99px;
+            transition: width 0.5s ease;
+        }
+
+        /* Diagnostic & Recommendation Cards */
+        .rec-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .rec-item {
+            background: var(--bg-panel);
+            border-left: 4px solid var(--accent);
+            padding: 14px 16px;
+            border-radius: 10px;
+        }
+        .rec-item.warn { border-left-color: var(--accent-amber); }
+        .rec-item.critical { border-left-color: var(--accent-red); }
+        .rec-item.good { border-left-color: var(--accent-green); }
+        .rec-title { font-weight: 600; font-size: 0.92rem; margin-bottom: 4px; }
+        .rec-desc { font-size: 0.84rem; color: var(--text-muted); }
+
+        .export-box {
+            margin-top: 16px;
+            padding: 12px;
+            background: #0d1017;
+            border-radius: 10px;
+            border: 1px dashed var(--border);
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="topbar">
+        <div class="title-group">
+            <h1>🔬 BobStory Studio Research Lab</h1>
+            <p>ระบบวิจัยพฤติกรรมผู้ฟัง วิเคราะห์กราฟความสนใจ และเสนอแนะการอัปเกรดระบบอัตโนมัติ</p>
+        </div>
+        <div class="btn-group">
+            <a href="index.html" class="btn">⬅ กลับหน้าสตรีมมิง</a>
+            <button class="btn btn-primary" onclick="runSimulation()">🎲 จำลองข้อมูลผู้ฟัง 120 คน</button>
+            <button class="btn btn-danger" onclick="resetStats()">🗑️ ล้างข้อมูลเริ่มเก็บใหม่</button>
+        </div>
+    </div>
+
+    <!-- KPI Summary -->
+    <div class="kpi-grid">
+        <div class="kpi-card">
+            <div class="kpi-label">จำนวนรอบการเข้าฟัง (Sessions)</div>
+            <div class="kpi-value" id="kpi-sessions">0</div>
+            <div class="kpi-sub" id="kpi-updated">อัปเดตล่าสุด: -</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label">อัตราการฟังจนจบเรื่อง (Completion)</div>
+            <div class="kpi-value" id="kpi-completion">0%</div>
+            <div class="kpi-sub">เป้าหมายสตูดิโอ: &gt; 35%</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label">คะแนนความอิน Multi-POV (สลับมุมมอง)</div>
+            <div class="kpi-value" id="kpi-pov">0 คะแนน</div>
+            <div class="kpi-sub" id="kpi-pov-note">วัดจากการกดเทียบตัวละคร</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label">แนวเรื่องยอดนิยมอันดับ 1</div>
+            <div class="kpi-value" id="kpi-top-genre" style="font-size: 1.3rem;">-</div>
+            <div class="kpi-sub" id="kpi-top-genre-sub">รอข้อมูลเพิ่มเติม</div>
+        </div>
+    </div>
+
+    <!-- Charts -->
+    <div class="charts-grid">
+        <div class="panel">
+            <h2>📊 กราฟความนิยมแยกตามแนวเรื่อง (Genre Score)</h2>
+            <div id="chart-genres"></div>
+        </div>
+        <div class="panel">
+            <h2>📉 กราฟการเกาะติดเนื้อเรื่อง บทที่ 1 - 6 (Retention Funnel)</h2>
+            <div id="chart-funnel"></div>
+        </div>
+    </div>
+
+    <div class="charts-grid">
+        <div class="panel">
+            <h2>🎛️ กราฟคะแนนการใช้งานฟีเจอร์ในระบบ</h2>
+            <div id="chart-features"></div>
+        </div>
+        <div class="panel">
+            <h2>🧠 ระบบวิเคราะห์และข้อเสนอแนะวิธีปรับปรุงแก้ไข</h2>
+            <div class="rec-list" id="recommendations"></div>
+            <div class="export-box">
+                <span>ต้องการให้ AI ช่วยวิเคราะห์ผลวิจัยเชิงลึก? กดคัดลอกรายงานนี้ไปวางในแชทได้เลย</span>
+                <button class="btn" onclick="copyReport()">📋 คัดลอกผลวิจัย</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="js/analytics.js"></script>
+<script>
+    function renderDashboard() {
+        const data = BobAnalytics.loadData();
+        const sessions = data.totalSessions || 0;
+        const compRate = sessions > 0 ? Math.round((data.completions / sessions) * 100) : 0;
+
+        document.getElementById('kpi-sessions').innerText = sessions.toLocaleString();
+        document.getElementById('kpi-completion').innerText = compRate + '%';
+        document.getElementById('kpi-updated').innerText = 'อัปเดต: ' + new Date(data.lastUpdated).toLocaleTimeString('th-TH');
+
+        // Calculate POV & Exploration Score
+        const povScore = (data.features.povSwitches * 2) + (data.features.timelineClicks * 3);
+        document.getElementById('kpi-pov').innerText = povScore + ' แต้ม';
+
+        // Top Genre
+        const genreEntries = Object.entries(data.genres).sort((a, b) => b[1] - a[1]);
+        const topGenre = genreEntries[0];
+        if (topGenre && topGenre[1] > 0) {
+            document.getElementById('kpi-top-genre').innerText = topGenre[0];
+            document.getElementById('kpi-top-genre-sub').innerText = `ถูกเลือกทั้งหมด ${topGenre[1]} ครั้ง`;
+        } else {
+            document.getElementById('kpi-top-genre').innerText = 'ยังไม่มีข้อมูล';
+            document.getElementById('kpi-top-genre-sub').innerText = 'ลองกดจำลองข้อมูลหรือเล่นหน้าหลัก';
+        }
+
+        // Render Genre Chart
+        const maxGenre = Math.max(...genreEntries.map(g => g[1]), 1);
+        const genreColors = ['#ef4444', '#f59e0b', '#3b82f6', '#ec4899', '#8b5cf6', '#10b981'];
+        document.getElementById('chart-genres').innerHTML = genreEntries.map(([name, val], idx) => {
+            const pct = Math.round((val / maxGenre) * 100);
+            return `
+                <div class="bar-row">
+                    <div class="bar-meta"><span>${name}</span><span>${val} ครั้ง</span></div>
+                    <div class="bar-track"><div class="bar-fill" style="width:${pct}%; background:${genreColors[idx % genreColors.length]}"></div></div>
+                </div>
+            `;
+        }).join('');
+
+        // Render Retention Funnel (Chapters 1 to 6)
+        const baseViews = Math.max(data.chapterViews[1], 1);
+        const chapterNames = [
+            'บทที่ 1: เปิดปม (0-4 นาที)',
+            'บทที่ 2: เพิ่มตัวแปร (4-8 นาที)',
+            'บทที่ 3: จุดพลิกผัน (8-12 นาที)',
+            'บทที่ 4: วิกฤตทางตัน (12-16 นาที)',
+            'บทที่ 5: ไคลแมกซ์เฉลย (16-20 นาที)',
+            'บทที่ 6: บทสรุปจบเรื่อง (20-24 นาที)'
+        ];
+        document.getElementById('chart-funnel').innerHTML = [1, 2, 3, 4, 5, 6].map((ch, idx) => {
+            const count = data.chapterViews[ch] || 0;
+            const pct = sessions > 0 ? Math.min(100, Math.round((count / baseViews) * 100)) : 0;
+            const color = pct > 60 ? '#10b981' : (pct > 35 ? '#3b82f6' : '#f59e0b');
+            return `
+                <div class="bar-row">
+                    <div class="bar-meta"><span>${chapterNames[idx]}</span><span>${count} คน (${pct}%)</span></div>
+                    <div class="bar-track"><div class="bar-fill" style="width:${pct}%; background:${color}"></div></div>
+                </div>
+            `;
+        }).join('');
+
+        // Render Feature Usage Chart
+        const featList = [
+            { label: 'สลับมุมมองตัวละคร (Multi-POV)', val: data.features.povSwitches, color: '#3b82f6' },
+            { label: 'เปิดซาวด์บรรยากาศ (Soundscape)', val: data.features.soundscapeToggles, color: '#10b981' },
+            { label: 'กดย้อนเวลาบนกราฟไทม์ไลน์', val: data.features.timelineClicks, color: '#8b5cf6' },
+            { label: 'เปิดโหมดเล่าต่อเนื่อง (Auto-Play)', val: data.features.autoPlayToggles, color: '#f59e0b' },
+            { label: 'เปิดเสียงอ่านข้อความ (TTS)', val: data.features.audioReads, color: '#ec4899' },
+            { label: 'แชร์ทฤษฎีท้ายเรื่อง (Viral Share)', val: data.features.shares, color: '#ef4444' }
+        ];
+        const maxFeat = Math.max(...featList.map(f => f.val), 1);
+        document.getElementById('chart-features').innerHTML = featList.map(f => {
+            const pct = Math.round((f.val / maxFeat) * 100);
+            return `
+                <div class="bar-row">
+                    <div class="bar-meta"><span>${f.label}</span><span>${f.val} ครั้ง</span></div>
+                    <div class="bar-track"><div class="bar-fill" style="width:${pct}%; background:${f.color}"></div></div>
+                </div>
+            `;
+        }).join('');
+
+        // Generate Smart Recommendations
+        generateRecommendations(data, sessions, compRate, topGenre);
+    }
+
+    function generateRecommendations(data, sessions, compRate, topGenre) {
+        const recs = [];
+
+        if (sessions === 0) {
+            recs.push({
+                type: 'warn',
+                title: '⏳ ยังไม่มีข้อมูลพฤติกรรมผู้ฟังจริง',
+                desc: 'ระบบกำลังรอเก็บข้อมูลจากหน้าหลัก คุณสามารถกดปุ่ม "จำลองข้อมูลผู้ฟัง 120 คน" ด้านบนเพื่อดูตัวอย่างการวิเคราะห์และกราฟผลลัพธ์ได้ทันที'
+            });
+        } else {
+            // 1. Analyze Completion & Drop-off
+            const ch1 = data.chapterViews[1] || 1;
+            const ch3 = data.chapterViews[3] || 0;
+            const midRetention = Math.round((ch3 / ch1) * 100);
+
+            if (midRetention < 50) {
+                recs.push({
+                    type: 'critical',
+                    title: '⚠️ พบจุดคนฟังเทกลางคันก่อนถึงบทที่ 3 (เหลือ ' + midRetention + '%)',
+                    desc: 'ข้อเสนอแนะ: ควรปรับแก้ไฟล์ storyBlueprint.js โดยเพิ่มความเข้มข้นของคำทิ้งท้าย (Cliffhanger) ในบทที่ 1 และ 2 ให้กระตุ้นความอยากรู้มากขึ้น'
+                });
+            } else {
+                recs.push({
+                    type: 'good',
+                    title: '✅ โครงสร้าง 45-Second Hook ดึงคนฟังได้ผลดี (เกาะติดถึงบทที่ 3 ถึง ' + midRetention + '%)',
+                    desc: 'ข้อเสนอแนะ: จังหวะการเปิดเรื่องและปมปริศนาทำงานได้ดีเยี่ยม ควรยึดโครงสร้างความยาว 4 นาทีต่อบทนี้เป็นมาตรฐานหลักของสตูดิโอ'
+                });
+            }
+
+            // 2. Analyze Multi-POV Adoption
+            if (data.features.povSwitches < sessions * 0.4) {
+                recs.push({
+                    type: 'warn',
+                    title: '💡 ผู้ฟังยังกดสลับมุมมองตัวละครน้อยกว่าที่ควร',
+                    desc: 'ข้อเสนอแนะ: ควรเพิ่มข้อความแจ้งเตือนในเนื้อเรื่องบุคคลที่ 3 (เช่น "ลองกดสลับไปฟังมุมมองของลุงมั่น เพื่อรู้ความจริงที่ซ่อนอยู่") เพื่อกระตุ้นให้คนใช้ฟีเจอร์เด่น'
+                });
+            } else {
+                recs.push({
+                    type: 'good',
+                    title: '🔥 ฟีเจอร์สลับมุมมอง (Multi-POV) เป็นจุดขายที่คนชอบมาก',
+                    desc: 'ข้อเสนอแนะ: คนฟังชอบการสืบสวนเทียบมุมมอง ควรเพิ่มตัวละครลับตัวที่ 4 ในบทที่ 3 เพื่อเพิ่มมิติความซับซ้อนให้มากขึ้น'
+                });
+            }
+
+            // 3. Analyze Genre Demand
+            if (topGenre && topGenre[1] > 0) {
+                recs.push({
+                    type: 'info',
+                    title: `🎯 แนว "${topGenre[0]}" ทำคะแนนสูงสุด ควรเร่งขยายคลังคำศัพท์หมวดนี้`,
+                    desc: `ข้อเสนอแนะ: ผู้ฟังให้ความสนใจแนว${topGenre[0]}มากที่สุด ควรเพิ่มคลังสถานที่และจุดหักมุมในไฟล์ storyBlueprint.js สำหรับหมวดนี้เป็น 2 เท่าเพื่อป้องกันเรื่องซ้ำ`
+                });
+            }
+
+            // 4. Analyze TTS vs Soundscape
+            if (data.features.soundscapeToggles > data.features.audioReads) {
+                recs.push({
+                    type: 'info',
+                    title: '🎧 คนฟังนิยมเปิดซาวด์บรรยากาศมากกว่าเสียงอ่านหุ่นยนต์',
+                    desc: 'ข้อเสนอแนะ: ยืนยันสมมติฐานว่าซาวด์ฝนและลมช่วยสร้างอารมณ์ได้ดี ในเวอร์ชันถัดไปควรเพิ่มซาวด์เอฟเฟกต์ตามแนวเรื่อง (เช่น เสียงนาฬิกาเดิน หรือเสียงระฆังวัด)'
+                });
+            }
+        }
+
+        document.getElementById('recommendations').innerHTML = recs.map(r => `
+            <div class="rec-item ${r.type}">
+                <div class="rec-title">${r.title}</div>
+                <div class="rec-desc">${r.desc}</div>
+            </div>
+        `).join('');
+    }
+
+    function runSimulation() {
+        BobAnalytics.seedSimulationData();
+        renderDashboard();
+    }
+
+    function resetStats() {
+        BobAnalytics.clearData();
+        renderDashboard();
+    }
+
+    function copyReport() {
+        const data = BobAnalytics.loadData();
+        const summary = `รายงานวิจัย BobStory Studio:
+- รอบเข้าฟัง: ${data.totalSessions} ครั้ง (จบเรื่อง ${data.completions} ครั้ง)
+- ความนิยมแนวเรื่อง: ${JSON.stringify(data.genres)}
+- การเกาะติดรายบท: ${JSON.stringify(data.chapterViews)}
+- การใช้ฟีเจอร์: ${JSON.stringify(data.features)}
+ช่วยวิเคราะห์จุดอ่อนและเขียนโค้ดอัปเกรดจากข้อมูลชุดนี้ให้หน่อยครับ`;
+        navigator.clipboard.writeText(summary).then(() => {
+            alert('คัดลอกรายงานผลวิจัยเรียบร้อยแล้ว! นำไปวางในแชทเพื่อให้ AI ช่วยวิเคราะห์ต่อได้เลยครับ');
+        });
+    }
+
+    renderDashboard();
+</script>
+</body>
+</html>
