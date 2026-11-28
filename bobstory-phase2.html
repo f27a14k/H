@@ -1,0 +1,794 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>BobStory - เฟส 2: ตัวละครมีชีวิต & สลับมุมมอง</title>
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-body: #090a0d;
+            --bg-app: #12141a;
+            --bg-surface: #1a1d26;
+            --bg-surface-hover: #232734;
+            --accent: #e63946;
+            --accent-soft: rgba(230, 57, 70, 0.15);
+            --gold: #ffb703;
+            --green: #2ec4b6;
+            --text-primary: #f8f9fa;
+            --text-secondary: #adb5bd;
+            --text-muted: #5c636a;
+            --border: #262a36;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Prompt', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg-body);
+            color: var(--text-primary);
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+        }
+
+        .app-shell {
+            width: 100%;
+            max-width: 480px;
+            background-color: var(--bg-app);
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            border-left: 1px solid var(--border);
+            border-right: 1px solid var(--border);
+        }
+
+        /* 1. Top Header & Cast Switcher */
+        .top-bar {
+            padding: 14px 18px 12px;
+            background: #0e1015;
+            border-bottom: 1px solid var(--border);
+            position: sticky;
+            top: 0;
+            z-index: 20;
+        }
+
+        .header-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .brand {
+            font-weight: 600;
+            font-size: 1rem;
+            color: var(--accent);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .ep-counter {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            background: var(--bg-surface);
+            padding: 4px 10px;
+            border-radius: 20px;
+            border: 1px solid var(--border);
+        }
+
+        .progress-track {
+            width: 100%;
+            height: 4px;
+            background: var(--bg-surface);
+            border-radius: 4px;
+            overflow: hidden;
+            margin-bottom: 12px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: var(--accent);
+            width: 16.6%;
+            transition: width 0.4s ease;
+        }
+
+        /* Cast Switcher Pills */
+        .cast-label {
+            font-size: 0.72rem;
+            color: var(--text-secondary);
+            margin-bottom: 6px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .cast-scroll {
+            display: flex;
+            gap: 8px;
+            overflow-x: auto;
+            padding-bottom: 4px;
+            scrollbar-width: none;
+        }
+        .cast-scroll::-webkit-scrollbar { display: none; }
+
+        .cast-pill {
+            flex: 0 0 auto;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 7px 12px;
+            border-radius: 12px;
+            background: var(--bg-surface);
+            border: 1px solid var(--border);
+            color: var(--text-primary);
+            font-size: 0.82rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .cast-pill.active {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: #fff;
+            font-weight: 500;
+            box-shadow: 0 2px 10px rgba(230, 57, 70, 0.35);
+        }
+
+        .cast-pill.departed {
+            background: #14161c;
+            border-color: #1f222c;
+            color: var(--text-muted);
+            cursor: not-allowed;
+            opacity: 0.65;
+        }
+
+        .status-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: var(--green);
+        }
+        .cast-pill.active .status-dot { background: #fff; }
+        .cast-pill.departed .status-dot { background: var(--text-muted); }
+
+        /* Event Toast Notification */
+        .event-banner {
+            background: rgba(255, 183, 3, 0.12);
+            border-bottom: 1px solid rgba(255, 183, 3, 0.25);
+            color: var(--gold);
+            font-size: 0.78rem;
+            padding: 8px 18px;
+            display: none;
+            align-items: center;
+            gap: 8px;
+        }
+        .event-banner.show { display: flex; }
+
+        /* 2. Center Reading Stage */
+        .reading-stage {
+            flex: 1;
+            padding: 18px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .arc-card {
+            background: linear-gradient(135deg, #1b1f2a 0%, #141720 100%);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 12px 16px;
+        }
+
+        .arc-role-tag {
+            font-size: 0.72rem;
+            color: var(--green);
+            font-weight: 500;
+            margin-bottom: 2px;
+        }
+
+        .arc-title {
+            font-size: 0.98rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 4px;
+        }
+
+        .mystery-clue {
+            font-size: 0.78rem;
+            color: var(--gold);
+        }
+
+        .story-feed {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .ep-block {
+            padding: 14px 16px;
+            border-radius: 14px;
+            line-height: 1.75;
+            font-size: 0.96rem;
+            transition: all 0.3s ease;
+        }
+
+        .ep-block.past {
+            background: rgba(26, 29, 38, 0.45);
+            color: var(--text-muted);
+            border: 1px solid transparent;
+        }
+
+        .ep-block.latest {
+            background: var(--bg-surface);
+            color: var(--text-primary);
+            border: 1px solid #323846;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
+        }
+
+        .ep-tag {
+            display: inline-block;
+            font-size: 0.72rem;
+            font-weight: 600;
+            color: var(--accent);
+            margin-bottom: 4px;
+            text-transform: uppercase;
+        }
+
+        .keyword-highlight {
+            color: var(--gold);
+            font-weight: 500;
+            background: rgba(255, 183, 3, 0.1);
+            padding: 1px 6px;
+            border-radius: 4px;
+        }
+
+        /* 3. Bottom Thumb Control Deck */
+        .control-deck {
+            padding: 14px 18px 22px;
+            background: #0e1015;
+            border-top: 1px solid var(--border);
+            position: sticky;
+            bottom: 0;
+            z-index: 20;
+        }
+
+        .deck-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .deck-prompt {
+            font-size: 0.82rem;
+            color: var(--text-secondary);
+        }
+
+        .auto-toggle {
+            background: var(--bg-surface);
+            border: 1px solid var(--border);
+            color: var(--text-secondary);
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.78rem;
+            font-weight: 500;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .auto-toggle.active {
+            background: var(--accent-soft);
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+
+        .choices-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .choice-btn {
+            width: 100%;
+            background: var(--bg-surface);
+            border: 1px solid var(--border);
+            color: var(--text-primary);
+            padding: 12px 14px;
+            border-radius: 12px;
+            text-align: left;
+            font-size: 0.88rem;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            transition: all 0.15s ease;
+        }
+
+        .choice-btn:active {
+            transform: scale(0.98);
+            background: var(--bg-surface-hover);
+            border-color: var(--accent);
+        }
+
+        .word-badge {
+            flex-shrink: 0;
+            font-size: 0.72rem;
+            background: #101217;
+            color: var(--gold);
+            padding: 3px 8px;
+            border-radius: 8px;
+            border: 1px solid #2c313d;
+        }
+
+        .btn-restart {
+            width: 100%;
+            padding: 13px;
+            background: var(--accent);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-shell">
+    <!-- Zone 1: Top Header & Multi-POV Cast Switcher -->
+    <div class="top-bar">
+        <div class="header-row">
+            <div class="brand">🎙️ BOBSTORY <span style="font-size:0.72rem; color:var(--text-secondary); font-weight:400;">เฟส 2</span></div>
+            <div class="ep-counter" id="ep-counter">ตอนที่ 1 / 6</div>
+        </div>
+        <div class="progress-track">
+            <div class="progress-fill" id="progress-fill"></div>
+        </div>
+
+        <div class="cast-label">
+            <span>🎭 ตัวละครในเหตุการณ์ (แตะเพื่อสลับมุมมอง)</span>
+            <span id="active-cast-count">อยู่ในฉาก 2 คน</span>
+        </div>
+        <div class="cast-scroll" id="cast-scroll"></div>
+    </div>
+
+    <!-- Event Banner (เมื่อมีตัวละครเข้าใหม่ หรือ ออกจากเหตุการณ์) -->
+    <div class="event-banner" id="event-banner"></div>
+
+    <!-- Zone 2: Center Reading Stage -->
+    <div class="reading-stage" id="reading-stage">
+        <div class="arc-card">
+            <div class="arc-role-tag" id="arc-role-tag">กำลังฟังมุมมองของ: ผู้มาเยือน</div>
+            <div class="arc-title" id="arc-title">ปมปริศนา: โรงแรมร้างกลางหุบเขา</div>
+            <div class="mystery-clue" id="mystery-clue">🔍 เบาะแสปัจจุบัน: เสียงฝีเท้าบนชั้นดาดฟ้า</div>
+        </div>
+
+        <div class="story-feed" id="story-feed"></div>
+    </div>
+
+    <!-- Zone 3: Bottom Thumb Control Deck -->
+    <div class="control-deck">
+        <div class="deck-header">
+            <span class="deck-prompt" id="deck-prompt">เลือกการกระทำของตัวละครนี้:</span>
+            <button class="auto-toggle" id="auto-toggle" onclick="toggleAutoPlay()">
+                <span id="auto-dot">⚪</span>
+                <span id="auto-text">Auto: ปิด</span>
+            </button>
+        </div>
+        <div class="choices-stack" id="choices-stack"></div>
+    </div>
+</div>
+
+<script>
+    // ==========================================
+    // 1. WORD & CHOICE ENGINE (Anti-Loop Memory)
+    // ==========================================
+    const nouns = ['สมุดบันทึก', 'วิทยุทรานซิสเตอร์', 'กุญแจห้องใต้ดิน', 'กระจกเงา', 'ตะเกียงน้ำมัน', 'รูปถ่ายขาวดำ', 'นาฬิกาพก', 'โทรศัพท์บ้าน', 'หีบไม้สัก', 'รอยเท้าเปื้อนโคลน'];
+    const adjs = ['เปื้อนเลือด', 'ที่หยุดเดิน', 'มีเสียงกระซิบ', 'ถูกซ่อนไว้', 'ส่งกลิ่นธูป', 'สั่นสะเทือนเอง', 'เย็นยะเยือก', 'ไร้ที่มา', 'ปิดตาย', 'สลักชื่อปริศนา'];
+
+    // ==========================================
+    // 2. CAST & MULTI-POV DATABASE
+    // ==========================================
+    const guestCharactersPool = [
+        {
+            id: 'monk',
+            name: 'พระธุดงค์',
+            icon: '🧘',
+            roleDesc: 'ผู้มีสัมผัสพิเศษที่บังเอิญผ่านมาหลบฝน',
+            entryEp: 2,
+            exitEp: 5,
+            exitReason: 'พระธุดงค์เดินธุดงค์แยกตัวเข้าป่าลึกไปก่อนฟ้าสาง'
+        },
+        {
+            id: 'reporter',
+            name: 'นักข่าวสายลึกลับ',
+            icon: '📸',
+            roleDesc: 'นักสืบอิสระที่ตามรอยคดีคนหายมาที่นี่',
+            entryEp: 3,
+            exitEp: 6,
+            exitReason: 'นักข่าวรีบขับรถนำหลักฐานออกไปแจ้งตำรวจนอกพื้นที่'
+        },
+        {
+            id: 'driver',
+            name: 'คนขับรถรับจ้าง',
+            icon: '🚕',
+            roleDesc: 'คนพื้นที่ที่รู้ตำนานอาถรรพ์ของตึกนี้ดี',
+            entryEp: 4,
+            exitEp: 6,
+            exitReason: 'คนขับรถสตาร์ทรถหนีออกจากพื้นที่ด้วยความหวาดกลัว'
+        }
+    ];
+
+    let WorldState = {};
+
+    function initWorld() {
+        WorldState = {
+            episode: 1,
+            maxEpisodes: 6,
+            activeCharId: 'guest',
+            usedWords: new Set(),
+            autoPlay: false,
+            countdown: 5,
+            timerId: null,
+            currentChoices: [],
+            characters: [
+                {
+                    id: 'guest',
+                    name: 'ผู้มาเยือน',
+                    icon: '👤',
+                    roleDesc: 'นักเดินทางที่รถเสียและต้องเข้ามาพักค้างคืน',
+                    status: 'active', // 'active' | 'departed'
+                    exitEp: 4,
+                    exitReason: 'ผู้มาเยือนถูกดึงเข้าไปในห้องลับและหายตัวไปจากเหตุการณ์!',
+                    stories: [
+                        { ep: 1, text: 'พายุฝนกระหน่ำจนรถของคุณดับสนิทหน้าโรงแรมเก่ากลางหุบเขา เมื่อก้าวเท้าเข้ามาในโถงทางเดิน กลิ่นอับชื้นและเสียงนาฬิกาเรือนใหญ่ก็ดังก้องสะท้อนไปทั่วทั้งตึก', keyword: 'โรงแรมกลางหุบเขา' }
+                    ]
+                },
+                {
+                    id: 'caretaker',
+                    name: 'คนเฝ้าตึก',
+                    icon: '🗝️',
+                    roleDesc: 'ชายชราผู้กุมความลับของกฎเหล็กหลังเที่ยงคืน',
+                    status: 'active',
+                    exitEp: 99, // อยู่จนจบเรื่อง
+                    exitReason: '',
+                    stories: [
+                        { ep: 1, text: 'ผมได้ยินเสียงกระดิ่งหน้าประตูดังขึ้นทั้งที่ไม่มีแขกจองล่วงหน้ามากว่าสิบปี ทันทีที่เห็นหน้าผู้มาเยือนคนนั้น ผมก็รู้ทันทีว่าคำสาปของตึกนี้กำลังจะตื่นขึ้นอีกครั้ง', keyword: 'กฎหลังเที่ยงคืน' }
+                    ]
+                }
+            ]
+        };
+
+        hideBanner();
+        generateChoicesForCurrentState();
+        renderUI();
+    }
+
+    // ==========================================
+    // 3. CAST LIFECYCLE MANAGER (เข้ามา - จากไป)
+    // ==========================================
+    function updateCastLifecycle() {
+        let bannerMessages = [];
+
+        // 1. ตรวจสอบตัวละครที่ต้อง "ออกจากเหตุการณ์" ในตอนนี้
+        WorldState.characters.forEach(char => {
+            if (char.status === 'active' && WorldState.episode === char.exitEp) {
+                char.status = 'departed';
+                bannerMessages.push(`🚪 ${char.name} ออกจากเหตุการณ์แล้ว (${char.exitReason})`);
+            }
+        });
+
+        // 2. ตรวจสอบตัวละครใหม่ที่ "เข้ามาสมทบ" ในตอนนี้
+        const newcomer = guestCharactersPool.find(g => g.entryEp === WorldState.episode);
+        if (newcomer && !WorldState.characters.some(c => c.id === newcomer.id)) {
+            const newCharObj = {
+                ...newcomer,
+                status: 'active',
+                stories: [
+                    {
+                        ep: WorldState.episode,
+                        text: `ท่ามกลางความโกลาหลในตอนที่ ${WorldState.episode} ${newcomer.name} (${newcomer.roleDesc}) ได้ปรากฏตัวขึ้นในเหตุการณ์เดียวกัน พร้อมกับเบาะแสสำคัญที่ทุกคนมองข้าม`,
+                        keyword: 'ผู้มาใหม่ในเหตุการณ์'
+                    }
+                ]
+            };
+            WorldState.characters.push(newCharObj);
+            bannerMessages.push(`✨ ตัวละครใหม่เข้าร่วมเหตุการณ์: ${newcomer.icon} ${newcomer.name}`);
+        }
+
+        // 3. หากตัวละครที่กำลังฟังอยู่เกิด "จากไปแล้ว" ให้ส่งไม้ต่ออัตโนมัติ!
+        const currentChar = WorldState.characters.find(c => c.id === WorldState.activeCharId);
+        if (currentChar && currentChar.status === 'departed') {
+            const fallbackChar = WorldState.characters.find(c => c.status === 'active');
+            if (fallbackChar) {
+                WorldState.activeCharId = fallbackChar.id;
+                bannerMessages.push(`🔄 สลับมุมมองอัตโนมัติไปยัง "${fallbackChar.name}"`);
+            }
+        }
+
+        if (bannerMessages.length > 0) {
+            showBanner(bannerMessages.join(' | '));
+        } else {
+            hideBanner();
+        }
+    }
+
+    function showBanner(msg) {
+        const banner = document.getElementById('event-banner');
+        banner.innerText = msg;
+        banner.classList.add('show');
+    }
+
+    function hideBanner() {
+        document.getElementById('event-banner').classList.remove('show');
+    }
+
+    // ==========================================
+    // 4. NARRATIVE & WORD SYNTHESIZER
+    // ==========================================
+    function synthesizeUniqueWord() {
+        let word = '';
+        let attempts = 0;
+        do {
+            const n = nouns[Math.floor(Math.random() * nouns.length)];
+            const a = adjs[Math.floor(Math.random() * adjs.length)];
+            word = `${n}${a}`;
+            attempts++;
+        } while (WorldState.usedWords.has(word) && attempts < 50);
+
+        WorldState.usedWords.add(word);
+        return word;
+    }
+
+    function generateChoicesForCurrentState() {
+        if (WorldState.episode >= WorldState.maxEpisodes) {
+            WorldState.currentChoices = [];
+            return;
+        }
+
+        const activeChar = WorldState.characters.find(c => c.id === WorldState.activeCharId);
+        const w1 = synthesizeUniqueWord();
+        const w2 = synthesizeUniqueWord();
+        const w3 = synthesizeUniqueWord();
+
+        WorldState.currentChoices = [
+            {
+                word: w1,
+                label: `[${activeChar.name}] ตัดสินใจเข้าไปตรวจสอบใกล้ๆ`,
+                actionDesc: `ตัดสินใจเข้าไปตรวจสอบ${w1}อย่างละเอียด`
+            },
+            {
+                word: w2,
+                label: `[${activeChar.name}] ซ่อนตัวและสังเกตการณ์เงียบๆ`,
+                actionDesc: `เลือกที่จะซ่อนตัวและจับตาดู${w2}จากมุมมืด`
+            },
+            {
+                word: w3,
+                label: `[${activeChar.name}] รีบส่งสัญญาณเตือนคนอื่นในตึก`,
+                actionDesc: `รีบส่งสัญญาณเตือนคนอื่นเกี่ยวกับ${w3}`
+            }
+        ];
+    }
+
+    // ==========================================
+    // 5. STORY PROGRESSION (Converging Timeline)
+    // ==========================================
+    function selectChoice(choiceIndex) {
+        if (WorldState.episode >= WorldState.maxEpisodes) return;
+
+        const chosen = WorldState.currentChoices[choiceIndex];
+        const actorChar = WorldState.characters.find(c => c.id === WorldState.activeCharId);
+
+        WorldState.episode += 1;
+        updateCastLifecycle();
+
+        // สร้างเนื้อเรื่องให้ "ตัวละครทุกตัวที่ยังอยู่ในฉาก" สอดคล้องกับเหตุการณ์เดียวกัน
+        WorldState.characters.forEach(char => {
+            if (char.status === 'active') {
+                // ข้ามตัวละครที่เพิ่งเข้ามาใหม่ในตอนนี้เพราะมีข้อความเปิดตัวแล้ว
+                if (char.stories.some(s => s.ep === WorldState.episode)) return;
+
+                let storyText = '';
+                const isEnding = WorldState.episode === WorldState.maxEpisodes;
+
+                if (isEnding) {
+                    // จุดบรรจบเดียวกันในตอนจบ!
+                    storyText = `ในที่สุดเหตุการณ์ทั้งหมดก็มาบรรจบกันที่โถงกลาง! ปริศนาของ "${chosen.word}" ที่ ${actorChar.name} ค้นพบ ได้เปิดเผยความจริงทั้งหมดของโรงแรมกลางหุบเขา ทุกคนต่างรอดพ้นจากค่ำคืนอันยาวนานพร้อมความลับที่ไม่มีวันลืม`;
+                } else if (char.id === actorChar.id) {
+                    // มุมมองของตัวละครที่เป็นคนลงมือทำ
+                    storyText = `คุณ${chosen.actionDesc} ทันใดนั้นความจริงบางอย่างก็ปรากฏขึ้นตรงหน้า ทำให้คุณรู้ว่าเหตุการณ์ในตึกนี้ไม่ได้เกิดขึ้นโดยบังเอิญ แต่มีใครบางคนกำลังชักใยอยู่เบื้องหลัง`;
+                } else {
+                    // มุมมองของตัวละครอื่นที่อยู่ในเหตุการณ์เดียวกัน
+                    storyText = `จากอีกมุมหนึ่งของตึก คุณรับรู้ได้ถึงความเคลื่อนไหวของ ${actorChar.name} ที่กำลังยุ่งอยู่กับ "${chosen.word}" เหตุการณ์นั้นส่งผลกระทบมาถึงจุดที่คุณยืนอยู่ทันที บรรยากาศรอบตัวเริ่มบีบคั้นมากขึ้นเรื่อยๆ`;
+                }
+
+                char.stories.push({
+                    ep: WorldState.episode,
+                    text: storyText,
+                    keyword: chosen.word
+                });
+            }
+        });
+
+        document.getElementById('mystery-clue').innerText = `🔍 เบาะแสล่าสุด: ปริศนา "${chosen.word}" (โดย ${actorChar.name})`;
+
+        generateChoicesForCurrentState();
+        renderUI();
+
+        if (WorldState.autoPlay && WorldState.episode < WorldState.maxEpisodes) {
+            startAutoTimer();
+        } else if (WorldState.episode >= WorldState.maxEpisodes) {
+            stopAutoPlay();
+        }
+    }
+
+    function switchCharacter(charId) {
+        const target = WorldState.characters.find(c => c.id === charId);
+        if (!target || target.status === 'departed') return;
+
+        WorldState.activeCharId = charId;
+        generateChoicesForCurrentState();
+        renderUI();
+    }
+
+    // ==========================================
+    // 6. AUTO-PLAY ENGINE (Anti-Loop)
+    // ==========================================
+    function toggleAutoPlay() {
+        if (WorldState.episode >= WorldState.maxEpisodes) return;
+        WorldState.autoPlay = !WorldState.autoPlay;
+
+        if (WorldState.autoPlay) {
+            startAutoTimer();
+        } else {
+            stopAutoPlay();
+        }
+        renderAutoButton();
+    }
+
+    function startAutoTimer() {
+        clearInterval(WorldState.timerId);
+        WorldState.countdown = 5;
+        renderAutoButton();
+
+        WorldState.timerId = setInterval(() => {
+            WorldState.countdown -= 1;
+            renderAutoButton();
+
+            if (WorldState.countdown <= 0) {
+                clearInterval(WorldState.timerId);
+                const randomChoice = Math.floor(Math.random() * WorldState.currentChoices.length);
+                selectChoice(randomChoice);
+            }
+        }, 1000);
+    }
+
+    function stopAutoPlay() {
+        WorldState.autoPlay = false;
+        clearInterval(WorldState.timerId);
+        renderAutoButton();
+    }
+
+    function renderAutoButton() {
+        const btn = document.getElementById('auto-toggle');
+        const dot = document.getElementById('auto-dot');
+        const text = document.getElementById('auto-text');
+
+        if (WorldState.autoPlay) {
+            btn.classList.add('active');
+            dot.innerText = '🔴';
+            text.innerText = `Auto (${WorldState.countdown}วิ)`;
+        } else {
+            btn.classList.remove('active');
+            dot.innerText = '⚪';
+            text.innerText = 'Auto: ปิด';
+        }
+    }
+
+    // ==========================================
+    // 7. CLEAN UI RENDERER
+    // ==========================================
+    function renderUI() {
+        // Progress
+        document.getElementById('ep-counter').innerText = `ตอนที่ ${WorldState.episode} / ${WorldState.maxEpisodes}`;
+        const pct = (WorldState.episode / WorldState.maxEpisodes) * 100;
+        document.getElementById('progress-fill').style.width = `${pct}%`;
+
+        // Cast Switcher Bar
+        const castScroll = document.getElementById('cast-scroll');
+        castScroll.innerHTML = '';
+        let activeCount = 0;
+
+        WorldState.characters.forEach(char => {
+            const isDeparted = char.status === 'departed';
+            if (!isDeparted) activeCount++;
+
+            const pill = document.createElement('button');
+            pill.className = `cast-pill ${char.id === WorldState.activeCharId ? 'active' : ''} ${isDeparted ? 'departed' : ''}`;
+            pill.disabled = isDeparted;
+            pill.onclick = () => switchCharacter(char.id);
+
+            const statusLabel = isDeparted ? ' (จากไปแล้ว)' : '';
+            pill.innerHTML = `<span class="status-dot"></span><span>${char.icon} ${char.name}${statusLabel}</span>`;
+            castScroll.appendChild(pill);
+        });
+
+        document.getElementById('active-cast-count').innerText = `อยู่ในฉาก ${activeCount} คน`;
+
+        // Active Character Header
+        const activeChar = WorldState.characters.find(c => c.id === WorldState.activeCharId);
+        document.getElementById('arc-role-tag').innerText = `กำลังฟังมุมมองของ: ${activeChar.icon} ${activeChar.name} (${activeChar.roleDesc})`;
+
+        // Story Feed for Active Character
+        const feed = document.getElementById('story-feed');
+        feed.innerHTML = '';
+        activeChar.stories.forEach((item, index) => {
+            const isLatest = index === activeChar.stories.length - 1;
+            const block = document.createElement('div');
+            block.className = `ep-block ${isLatest ? 'latest' : 'past'}`;
+
+            const highlightedText = item.text.replace(
+                item.keyword,
+                `<span class="keyword-highlight">${item.keyword}</span>`
+            );
+
+            block.innerHTML = `
+                <div class="ep-tag">ตอนที่ ${item.ep} ${isLatest ? '• ล่าสุด' : ''}</div>
+                <div>${highlightedText}</div>
+            `;
+            feed.appendChild(block);
+        });
+
+        // Choices Stack
+        const stack = document.getElementById('choices-stack');
+        stack.innerHTML = '';
+
+        if (WorldState.episode >= WorldState.maxEpisodes) {
+            document.getElementById('deck-prompt').innerText = '🎉 เส้นเรื่องทั้งหมดมาบรรจบกันสมบูรณ์แล้ว';
+            const restartBtn = document.createElement('button');
+            restartBtn.className = 'btn-restart';
+            restartBtn.innerText = '🔄 เริ่มสร้างจักรวาลเรื่องเล่าใหม่';
+            restartBtn.onclick = initWorld;
+            stack.appendChild(restartBtn);
+        } else {
+            document.getElementById('deck-prompt').innerText = `เลือกทางเดินให้ "${activeChar.name}":`;
+            WorldState.currentChoices.forEach((choice, idx) => {
+                const btn = document.createElement('button');
+                btn.className = 'choice-btn';
+                btn.onclick = () => {
+                    if (WorldState.autoPlay) startAutoTimer();
+                    selectChoice(idx);
+                };
+                btn.innerHTML = `
+                    <span>${choice.label}</span>
+                    <span class="word-badge">+ ${choice.word}</span>
+                `;
+                stack.appendChild(btn);
+            });
+        }
+
+        renderAutoButton();
+
+        const stage = document.getElementById('reading-stage');
+        setTimeout(() => {
+            stage.scrollTop = stage.scrollHeight;
+        }, 50);
+    }
+
+    initWorld();
+</script>
+
+</body>
+</html>

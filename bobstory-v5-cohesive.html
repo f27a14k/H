@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BobStory - ระบบเรื่องเล่าคู่ขนานเชื่อมโยงตัวละคร</title>
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #0b0d10;
+            --card-bg: #14171e;
+            --surface: #1c202a;
+            --accent: #e63946;
+            --accent-soft: rgba(230, 57, 70, 0.18);
+            --gold: #ffb703;
+            --text-main: #f1faee;
+            --text-dim: #94a3b8;
+            --border: #282e3c;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Prompt', sans-serif; }
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 16px;
+        }
+        .app-shell {
+            width: 100%;
+            max-width: 500px;
+            background: var(--card-bg);
+            border-radius: 24px;
+            border: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            box-shadow: 0 12px 40px rgba(0,0,0,0.85);
+        }
+
+        /* Top Bar */
+        .top-bar {
+            padding: 16px 20px 12px;
+            background: #101218;
+            border-bottom: 1px solid var(--border);
+        }
+        .header-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        .brand { font-weight: 600; color: var(--accent); letter-spacing: 0.5px; font-size: 1.05rem; }
+        .ep-pill {
+            background: var(--surface);
+            color: var(--gold);
+            font-size: 0.78rem;
+            padding: 4px 12px;
+            border-radius: 20px;
+            border: 1px solid rgba(255, 183, 3, 0.25);
+        }
+        .progress-track {
+            width: 100%;
+            height: 4px;
+            background: var(--surface);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%;
+            background: var(--accent);
+            width: 16.6%;
+            transition: width 0.4s ease;
+        }
+
+        /* POV Selection Bar */
+        .pov-section {
+            padding: 12px 16px;
+            background: #12151c;
+            border-bottom: 1px solid var(--border);
+        }
+        .pov-label {
+            font-size: 0.75rem;
+            color: var(--text-dim);
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+        }
+        .pov-tabs {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+        }
+        .pov-tab {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            color: var(--text-dim);
+            padding: 8px 6px;
+            border-radius: 12px;
+            cursor: pointer;
+            text-align: center;
+            transition: 0.2s;
+            font-size: 0.8rem;
+        }
+        .pov-tab.active {
+            background: var(--accent-soft);
+            border-color: var(--accent);
+            color: var(--text-main);
+            font-weight: 500;
+        }
+        .pov-tab .role {
+            display: block;
+            font-size: 0.68rem;
+            color: var(--text-dim);
+            margin-top: 2px;
+        }
+        .pov-tab.active .role { color: #ffb3ba; }
+
+        /* Shared Scene Context Banner */
+        .scene-banner {
+            padding: 10px 18px;
+            background: rgba(255, 183, 3, 0.08);
+            border-bottom: 1px solid rgba(255, 183, 3, 0.15);
+            font-size: 0.8rem;
+            color: var(--gold);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* Main Story Reader */
+        .reader-area {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            max-height: 360px;
+            line-height: 1.85;
+            font-size: 1rem;
+        }
+        .ep-block {
+            margin-bottom: 20px;
+            padding-bottom: 16px;
+            border-bottom: 1px dashed var(--border);
+            color: var(--text-dim);
+            transition: color 0.3s;
+        }
+        .ep-block.latest {
+            color: var(--text-main);
+            border-bottom: none;
+            margin-bottom: 0;
+        }
+        .ep-heading {
+            font-size: 0.8rem;
+            color: var(--accent);
+            font-weight: 600;
+            margin-bottom: 6px;
+            display: block;
+        }
+        .char-mention {
+            color: #7dd3fc;
+            font-weight: 500;
+            background: rgba(125, 211, 252, 0.1);
+            padding: 0 4px;
+            border-radius: 4px;
+        }
+        .keyword-tag {
+            color: var(--gold);
+            font-weight: 500;
+        }
+
+        /* Audio & Soundscape Strip */
+        .audio-strip {
+            padding: 12px 18px;
+            background: #101218;
+            border-top: 1px solid var(--border);
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .btn-tool {
+            background: var(--surface);
+            color: var(--text-main);
+            border: 1px solid var(--border);
+            padding: 8px 12px;
+            border-radius: 12px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .btn-tool.on {
+            background: rgba(16, 185, 129, 0.18);
+            border-color: #10b981;
+            color: #6ee7b7;
+        }
+        .sleep-select {
+            background: var(--surface);
+            color: var(--text-dim);
+            border: 1px solid var(--border);
+            padding: 8px;
+            border-radius: 12px;
+            font-size: 0.78rem;
+        }
+
+        /* Bottom Control Deck */
+        .control-deck {
+            padding: 16px 18px;
+            background: #12151c;
+            border-top: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .btn-primary {
+            width: 100%;
+            padding: 14px;
+            background: var(--accent);
+            color: white;
+            border: none;
+            border-radius: 14px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .btn-primary:active { transform: scale(0.98); }
+        .btn-primary:disabled {
+            background: var(--surface);
+            color: var(--text-dim);
+            cursor: default;
+        }
+        .auto-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: var(--surface);
+            padding: 10px 14px;
+            border-radius: 12px;
+            font-size: 0.82rem;
+            color: var(--text-dim);
+        }
+        .switch-btn {
+            background: #2d3545;
+            color: white;
+            border: none;
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 0.78rem;
+            cursor: pointer;
+            font-weight: 500;
+        }
+        .switch-btn.active {
+            background: #10b981;
+            color: #064e3b;
+        }
+        .status-note {
+            font-size: 0.72rem;
+            color: var(--text-dim);
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-shell">
+    <!-- Top Header -->
+    <div class="top-bar">
+        <div class="header-row">
+            <div class="brand">🎙️ BOBSTORY • เรื่องเล่าคู่ขนาน</div>
+            <div class="ep-pill" id="ep-badge">ตอนที่ 1 / 6</div>
+        </div>
+        <div class="progress-track">
+            <div class="progress-fill" id="progress-bar"></div>
+        </div>
+    </div>
+
+    <!-- เลือกมุมมองตัวละครตั้งแต่ต้น (และสลับฟังเหตุการณ์เดียวกันได้ตลอด) -->
+    <div class="pov-section">
+        <div class="pov-label">
+            <span>🎧 เลือกฟังจากมุมมองตัวละคร (เหตุการณ์เดียวกัน)</span>
+            <span id="pov-hint">กดสลับเพื่อเทียบมุมมอง</span>
+        </div>
+        <div class="pov-tabs" id="pov-tabs">
+            <button class="pov-tab active" onclick="selectPOV('ek')">
+                👤 คุณเอก
+                <span class="role">ผู้มาเยือน</span>
+            </button>
+            <button class="pov-tab" onclick="selectPOV('man')">
+                🗝️ ลุงมั่น
+                <span class="role">คนเฝ้าตึก</span>
+            </button>
+            <button class="pov-tab" onclick="selectPOV('kong')">
+                🕵️ หมวดก้อง
+                <span class="role">ผู้สังเกตการณ์</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- เหตุการณ์แกนกลางที่ตัวละครทุกตัวกำลังเผชิญร่วมกัน -->
+    <div class="scene-banner" id="scene-banner">
+        <span>📍 เหตุการณ์ร่วม: คืนพายุเข้า ณ อาคารไม้เก่าท้ายซอย</span>
+    </div>
+
+    <!-- กล่องแสดงเนื้อเรื่อง -->
+    <div class="reader-area" id="reader-area"></div>
+
+    <!-- แผงควบคุมเสียง -->
+    <div class="audio-strip">
+        <button class="btn-tool" id="btn-ambient" onclick="toggleAmbient()">🌧️ ซาวด์ฝนตก</button>
+        <button class="btn-tool" id="btn-tts" onclick="speakLatest()">🔊 อ่านตอนล่าสุด</button>
+        <select class="sleep-select" id="sleep-timer" onchange="setSleepTimer()">
+            <option value="0">⏱️ ตั้งปิด: ปิด</option>
+            <option value="10">10 นาที</option>
+            <option value="20">20 นาที</option>
+            <option value="30">30 นาที</option>
+        </select>
+    </div>
+
+    <!-- แผงควบคุมการดำเนินเรื่อง (ตัวละครตัดสินใจเอง) -->
+    <div class="control-deck">
+        <button class="btn-primary" id="btn-next" onclick="advanceStory()">ฟังเหตุการณ์ตอนถัดไป ➔</button>
+        <div class="auto-row">
+            <span id="auto-label">🔄 เล่าต่อเนื่องอัตโนมัติ (สำหรับเปิดฟังยาวๆ)</span>
+            <button class="switch-btn" id="btn-auto" onclick="toggleAutoPlay()">ปิดอยู่</button>
+        </div>
+        <div class="status-note" id="audio-note">ตัวละครจะตัดสินใจตามบุคลิกของตัวเอง และกล่าวถึงกันในเหตุการณ์เดียวกัน</div>
+    </div>
+</div>
+
+<script>
+    // ==========================================
+    // 1. WorldState (สมองส่วนความจำและแกนเรื่องร่วม)
+    // ==========================================
+    const WorldState = {
+        episode: 1,
+        maxEpisodes: 6,
+        currentPOV: 'ek', // 'ek' | 'man' | 'kong'
+        usedKeywords: new Set(),
+        autoPlay: false,
+        autoTimer: null,
+        countdown: 6,
+        timelineEvents: [] // เก็บเหตุการณ์ร่วมทุกตอน เพื่อให้ตัวละครอ้างอิงถึงกันได้ตรงเป๊ะ
+    };
+
+    // คลังคำศัพท์และเหตุการณ์แกนกลาง (ไม่ซ้ำเดิม)
+    const CoreEventPool = [
+        {
+            keyword: "เสียงเคาะจากห้องใต้บันได",
+            ekDecision: "ตัดสินใจเดินถือไฟฉายเข้าไปสำรวจใกล้ๆ",
+            manDecision: "รีบเดินเข้ามาขวางทางและอ้างว่าเป็นเสียงท่อน้ำเก่า",
+            kongDecision: "แอบจดบันทึกพิรุธของทั้งคู่จากระเบียงชั้นสอง",
+            ekText: "กลางดึกสงัด จู่ๆ ก็มี <span class='keyword-tag'>เสียงเคาะจากห้องใต้บันได</span> ดังขึ้นสามครั้ง คุณตัดสินใจเดินถือไฟฉายเข้าไปดูใกล้ๆ แต่ยังไม่ทันถึงประตู <span class='char-mention'>ลุงมั่น</span> ก็รีบเดินเข้ามาขวางหน้าไว้ด้วยสีหน้าตื่นตระหนก แกอ้างว่าเป็นแค่เสียงท่อน้ำเก่า โดยที่คุณไม่รู้เลยว่า <span class='char-mention'>หมวดก้อง</span> กำลังยืนแอบมองเหตุการณ์ทั้งหมดอยู่จากระเบียงชั้นบน",
+            manText: "ผมใจหายวาบเมื่อได้ยิน <span class='keyword-tag'>เสียงเคาะจากห้องใต้บันได</span> ดังขึ้นทั้งที่ผมล็อกกุญแจไว้แน่นหนาแล้ว ผมรีบเดินเข้าไปขวาง <span class='char-mention'>คุณเอก</span> ไม่ให้เข้าใกล้ประตูบานนั้น พร้อมโกหกไปว่าเป็นเสียงท่อน้ำเก่า จังหวะที่หันหลังกลับ ผมเหลือบไปเห็นเงาของ <span class='char-mention'>หมวดก้อง</span> แอบยืนสังเกตการณ์อยู่บนระเบียง",
+            kongText: "จากมุมมืดบนระเบียงชั้นสอง ผมเห็น <span class='char-mention'>คุณเอก</span> กำลังเดินถือไฟฉายตรงไปยังต้นตอของ <span class='keyword-tag'>เสียงเคาะจากห้องใต้บันได</span> แต่ <span class='char-mention'>ลุงมั่น</span> กลับรีบพุ่งตัวเข้ามาขวางทางไว้ทันที ท่าทางลุกลี้ลุกลนของลุงมั่นยืนยันสมมติฐานของผมว่า ในห้องนั้นต้องซ่อนความลับบางอย่างไว้แน่"
+        },
+        {
+            keyword: "สมุดบันทึกรายชื่อผู้สาบสูญ",
+            ekDecision: "แอบเปิดลิ้นชักโต๊ะรับแขกจนเจอสมุดเล่มเก่า",
+            manDecision: "พยายามเดินตามหาสมุดที่หายไปจากโต๊ะทำงาน",
+            kongDecision: "เข้ามาขอตรวจดูสมุดเล่มนั้นร่วมกับคุณเอก",
+            ekText: "ช่วงที่ <span class='char-mention'>ลุงมั่น</span> เดินออกไปตรวจตราหน้าตึก คุณตัดสินใจเปิดลิ้นชักโต๊ะไม้และพบ <span class='keyword-tag'>สมุดบันทึกรายชื่อผู้สาบสูญ</span> ที่มีชื่อของคุณเขียนรอไว้ล่วงหน้าแล้ว ทันใดนั้น <span class='char-mention'>หมวดก้อง</span> ก็เดินเข้ามาสมทบพร้อมขอดูสมุดเล่มนั้นด้วยสีหน้าเคร่งเครียด",
+            manText: "ผมเดินกลับมาที่โต๊ะรับแขกและต้องตกใจสุดขีดเมื่อพบว่าลิ้นชักถูกเปิดออก <span class='keyword-tag'>สมุดบันทึกรายชื่อผู้สาบสูญ</span> หายไปแล้ว ผมรีบมองหา <span class='char-mention'>คุณเอก</span> และเห็นเขากำลังยืนสุมหัวดูสมุดเล่มนั้นอยู่กับ <span class='char-mention'>หมวดก้อง</span> ตรงมุมห้องโถง",
+            kongText: "ผมตัดสินใจเดินลงมาสมทบกับ <span class='char-mention'>คุณเอก</span> ทันจังหวะที่เขาเพิ่งหยิบ <span class='keyword-tag'>สมุดบันทึกรายชื่อผู้สาบสูญ</span> ขึ้นมาจากลิ้นชัก เราสองคนเพิ่งเห็นว่ามีชื่อของพวกเราอยู่ในหน้าสุดท้าย ก่อนที่ <span class='char-mention'>ลุงมั่น</span> จะเดินหน้าซีดเข้ามาเห็นเข้าพอดี"
+        },
+        {
+            keyword: "ไฟดับทั้งอาคารและกลิ่นธูป",
+            ekDecision: "คว้าแขนหมวดก้องไว้เพื่อไม่ให้พลัดหลงกันในความมืด",
+            manDecision: "จุดตะเกียงน้ำมันแล้วตะโกนเตือนทุกคนให้อยู่กับที่",
+            kongDecision: "ส่องไฟฉายไปที่เงาปริศนาที่ยืนอยู่ด้านหลังลุงมั่น",
+            ekText: "จู่ๆ ก็เกิด <span class='keyword-tag'>ไฟดับทั้งอาคารและกลิ่นธูป</span> ลอยคละคลุ้งขึ้นมาอย่างรุนแรง คุณรีบคว้าแขน <span class='char-mention'>หมวดก้อง</span> ไว้ในความมืด เสียงตะโกนของ <span class='char-mention'>ลุงมั่น</span> ดังมาจากอีกฝั่งเตือนไม่ให้ใครขยับตัว พร้อมแสงตะเกียงวูบวาบที่เผยให้เห็นเงาใครบางคนยืนซ้อนอยู่ข้างหลังลุงมั่น",
+            manText: "ทันทีที่เกิด <span class='keyword-tag'>ไฟดับทั้งอาคารและกลิ่นธูป</span> โชยมา ผมรู้ทันทีว่า 'สิ่งนั้น' ออกมาจากห้องใต้บันไดแล้ว ผมรีบจุดตะเกียงแล้วตะโกนบอก <span class='char-mention'>คุณเอก</span> กับ <span class='char-mention'>หมวดก้อง</span> ให้อยู่กับที่ แต่สายตาของหมวดก้องกลับจ้องเขม็งมาที่ด้านหลังของผมเหมือนเห็นอะไรบางอย่าง",
+            kongText: "ในความมืดของเหตุการณ์ <span class='keyword-tag'>ไฟดับทั้งอาคารและกลิ่นธูป</span> ผมรู้สึกได้ถึงแรงจับที่แขนจาก <span class='char-mention'>คุณเอก</span> เมื่อแสงตะเกียงของ <span class='char-mention'>ลุงมั่น</span> สว่างขึ้น ผมก็ต้องขนลุกซู่ เพราะเห็นเงาร่างโปร่งแสงยืนก้มหน้าอยู่ชิดแผ่นหลังของลุงมั่นพอดี"
+        },
+        {
+            keyword: "กุญแจทองเหลืองที่ตกอยู่กลางโถง",
+            ekDecision: "ก้มลงเก็บกุญแจแล้วตัดสินใจวิ่งตรงไปที่ห้องใต้บันได",
+            manDecision: "ร้องห้ามสุดเสียงแต่ตามไปคว้าตัวคุณเอกไม่ทัน",
+            kongDecision: "วิ่งตามคุ้มกันคุณเอกไปติดๆ เพื่อเปิดโปงความจริง",
+            ekText: "ท่ามกลางความชุลมุน <span class='char-mention'>ลุงมั่น</span> ทำ <span class='keyword-tag'>กุญแจทองเหลืองที่ตกอยู่กลางโถง</span> หล่นลงพื้น คุณตัดสินใจก้มลงคว้ามันไว้แล้ววิ่งตรงไปยังห้องใต้บันไดทันที โดยมี <span class='char-mention'>หมวดก้อง</span> วิ่งตามมาติดๆ ท่ามกลางเสียงร้องห้ามสุดเสียงของลุงมั่นที่ไล่หลังมา",
+            manText: "มือผมสั่นจนทำ <span class='keyword-tag'>กุญแจทองเหลืองที่ตกอยู่กลางโถง</span> หลุดมือ <span class='char-mention'>คุณเอก</span> ไวกว่าที่คิด เขาก้มลงเก็บกุญแจแล้ววิ่งพุ่งตรงไปยังห้องใต้บันได โดยมี <span class='char-mention'>หมวดก้อง</span> วิ่งตามไปคุ้มกัน ผมได้แต่ตะโกนห้ามสุดเสียงเพราะรู้ว่าข้างในนั้นมีอะไรรออยู่",
+            kongText: "จังหวะที่ <span class='keyword-tag'>กุญแจทองเหลืองที่ตกอยู่กลางโถง</span> หล่นจากมือของ <span class='char-mention'>ลุงมั่น</span> <span class='char-mention'>คุณเอก</span> ก็ตัดสินใจคว้ามันแล้ววิ่งตรงไปที่ห้องใต้บันไดทันที ผมรีบวิ่งตามไปประกบเพื่อคุ้มกันเขา ขณะที่เสียงร้องห้ามของลุงมั่นดังก้องไปทั่วโถงทางเดิน"
+        },
+        {
+            keyword: "ความจริงหลังบานประตูไม้สัก",
+            ekDecision: "ไขกุญแจเปิดประตูออกและพบความจริงที่เชื่อมโยงทุกคนเข้าด้วยกัน",
+            manDecision: "ยอมสารภาพความจริงทั้งหมดต่อหน้าคุณเอกและหมวดก้อง",
+            kongDecision: "สรุปคดีและเหตุผลที่ทำให้ทั้งสามคนต้องมาเจอกันในคืนนี้",
+            ekText: "เมื่อไข <span class='keyword-tag'>ความจริงหลังบานประตูไม้สัก</span> ออก สิ่งที่อยู่ข้างในไม่ใช่ผีร้าย แต่เป็นแท่นบูชาและภาพถ่ายเก่าของครอบครัวคุณ <span class='char-mention'>ลุงมั่น</span> เดินเข้ามาทรุดตัวลงพร้อมสารภาพว่าแกคือคนดูแลมรดกที่พยายามปกป้องคุณจากคำสาป ส่วน <span class='char-mention'>หมวดก้อง</span> ก็คือทนายความที่ปลอมตัวมาเพื่อยืนยันตัวตนของคุณในคืนนี้ (จบบริบูรณ์)",
+            manText: "เมื่อ <span class='char-mention'>คุณเอก</span> เปิดเผย <span class='keyword-tag'>ความจริงหลังบานประตูไม้สัก</span> ผมจึงหมดหน้าที่ปิดบังอีกต่อไป ผมทรุดตัวลงสารภาพต่อหน้าคุณเอกและ <span class='char-mention'>หมวดก้อง</span> ว่าผมทำตามคำสั่งเสียของบรรพบุรุษที่ให้คอยกันคนนอกออกไป จนกว่าทายาทตัวจริงจะกล้าเปิดประตูนี้ด้วยตัวเอง (จบบริบูรณ์)",
+            kongText: "ภาพของ <span class='keyword-tag'>ความจริงหลังบานประตูไม้สัก</span> คลี่คลายทุกปมปริศนา ในฐานะทนายความประจำตระกูล ผมยืนยันกับ <span class='char-mention'>คุณเอก</span> และ <span class='char-mention'>ลุงมั่น</span> ว่าบททดสอบได้สิ้นสุดลงแล้ว ความหวาดระแวงตลอดทั้งคืนเป็นเพียงบทพิสูจน์ความกล้าและความผูกพันของคนทั้งสาม (จบบริบูรณ์)"
+        }
+    ];
+
+    // ตอนที่ 1 (จุดเริ่มต้นที่ทุกตัวละครอยู่ในเหตุการณ์เดียวกัน)
+    const EpisodeOneData = {
+        keyword: "คืนพายุเข้า ณ อาคารไม้เก่าท้ายซอย",
+        ekText: "คืนฝนตกหนัก รถของคุณเสียหลักอยู่หน้าอาคารไม้เก่าท้ายซอย คุณเดินหลบฝนเข้ามาในโถงตึกและได้พบกับ <span class='char-mention'>ลุงมั่น</span> คนเฝ้าตึกท่าทางลึกลับที่ยืนถือตะเกียงรออยู่ก่อนแล้ว แถมตรงมุมห้องยังมีชายแปลกหน้าอย่าง <span class='char-mention'>หมวดก้อง</span> นั่งหลบฝนอยู่ด้วยบรรยากาศเงียบสงัดชวนอึดอัด",
+        manText: "คืนพายุเข้าแบบนี้ไม่ควรมีใครหลงเข้ามาที่ตึกเก่าหลังนี้ แต่จู่ๆ <span class='char-mention'>คุณเอก</span> ก็เดินเปียกปอนเข้ามาขอหลบฝน ทั้งที่ก่อนหน้านั้นไม่กี่นาที ชายท่าทางช่างสังเกตอย่าง <span class='char-mention'>หมวดก้อง</span> ก็เพิ่งขอเข้ามาพักพิง ผมต้องคอยจับตาดูทั้งคู่ไม่ให้คลาดสายตา",
+        kongText: "ผมแฝงตัวเข้ามาหลบฝนในอาคารไม้เก่าแห่งนี้เพื่อสืบหาเบาะแสสำคัญ ไม่นานนักชายหนุ่มชื่อ <span class='char-mention'>คุณเอก</span> ก็เดินเข้ามาในโถงตึก โดยมี <span class='char-mention'>ลุงมั่น</span> คนเฝ้าตึกคอยจับจ้องทุกฝีก้าวของพวกเราด้วยสายตาไม่ไว้วางใจ"
+    };
+
+    // ==========================================
+    // 2. NarrativeEngine (จัดการเนื้อเรื่องที่เชื่อมโยง)
+    // ==========================================
+    function initStory() {
+        WorldState.episode = 1;
+        WorldState.usedKeywords.clear();
+        WorldState.timelineEvents = [EpisodeOneData];
+        renderUI();
+    }
+
+    function advanceStory() {
+        if (WorldState.episode >= WorldState.maxEpisodes) {
+            // รีเซ็ตเริ่มเรื่องใหม่
+            initStory();
+            return;
+        }
+
+        // เลือกเหตุการณ์ถัดไปตามลำดับเพื่อความสมเหตุสมผลและไม่ซ้ำ
+        const nextIndex = WorldState.episode - 1;
+        const eventData = CoreEventPool[nextIndex];
+        
+        WorldState.episode += 1;
+        WorldState.usedKeywords.add(eventData.keyword);
+        WorldState.timelineEvents.push(eventData);
+
+        renderUI();
+
+        // อ่านออกเสียงตอนล่าสุดอัตโนมัติถ้าเปิด Auto-Play หรือเปิด TTS ไว้
+        if (WorldState.autoPlay) {
+            speakLatest();
+        }
+    }
+
+    // ==========================================
+    // 3. PlayerUI & Cast Switcher
+    // ==========================================
+    function selectPOV(povId) {
+        stopTTS();
+        WorldState.currentPOV = povId;
+        
+        // อัปเดตปุ่มแท็บ
+        const tabs = document.querySelectorAll('.pov-tab');
+        tabs.forEach(t => t.classList.remove('active'));
+        if (povId === 'ek') tabs[0].classList.add('active');
+        if (povId === 'man') tabs[1].classList.add('active');
+        if (povId === 'kong') tabs[2].classList.add('active');
+
+        renderUI();
+    }
+
+    function renderUI() {
+        // อัปเดตแถบความคืบหน้า
+        document.getElementById('ep-badge').innerText = `ตอนที่ ${WorldState.episode} / ${WorldState.maxEpisodes}`;
+        const pct = (WorldState.episode / WorldState.maxEpisodes) * 100;
+        document.getElementById('progress-bar').style.width = `${pct}%`;
+
+        // อัปเดตป้ายเหตุการณ์ร่วมล่าสุด
+        const latestEvent = WorldState.timelineEvents[WorldState.timelineEvents.length - 1];
+        document.getElementById('scene-banner').innerHTML = `<span>📍 เหตุการณ์ร่วม: ${latestEvent.keyword}</span>`;
+
+        // แสดงเนื้อเรื่องตามมุมมองตัวละครที่เลือก (ทุกตอนเชื่อมโยงกัน)
+        const reader = document.getElementById('reader-area');
+        reader.innerHTML = '';
+
+        WorldState.timelineEvents.forEach((ev, idx) => {
+            const isLatest = (idx === WorldState.timelineEvents.length - 1);
+            const block = document.createElement('div');
+            block.className = isLatest ? 'ep-block latest' : 'ep-block';
+
+            let storyText = '';
+            if (WorldState.currentPOV === 'ek') storyText = ev.ekText;
+            if (WorldState.currentPOV === 'man') storyText = ev.manText;
+            if (WorldState.currentPOV === 'kong') storyText = ev.kongText;
+
+            block.innerHTML = `
+                <span class="ep-heading">ตอนที่ ${idx + 1} • ${ev.keyword}</span>
+                <div>${storyText}</div>
+            `;
+            reader.appendChild(block);
+        });
+
+        reader.scrollTop = reader.scrollHeight;
+
+        // อัปเดตปุ่มถัดไป
+        const btnNext = document.getElementById('btn-next');
+        if (WorldState.episode >= WorldState.maxEpisodes) {
+            btnNext.innerText = "🔄 จบเรื่องแล้ว • กดเพื่อฟังใหม่อีกครั้ง";
+            if (WorldState.autoPlay) toggleAutoPlay(); // ปิด Auto เมื่อจบเรื่อง
+        } else {
+            btnNext.innerText = `ฟังเหตุการณ์ตอนที่ ${WorldState.episode + 1} ➔`;
+        }
+    }
+
+    // ==========================================
+    // 4. Auto-Play & Audio Engine
+    // ==========================================
+    function toggleAutoPlay() {
+        WorldState.autoPlay = !WorldState.autoPlay;
+        const btn = document.getElementById('btn-auto');
+        const label = document.getElementById('auto-label');
+
+        if (WorldState.autoPlay) {
+            btn.classList.add('active');
+            btn.innerText = "เปิดอยู่";
+            startAutoLoop();
+        } else {
+            btn.classList.remove('active');
+            btn.innerText = "ปิดอยู่";
+            label.innerText = "🔄 เล่าต่อเนื่องอัตโนมัติ (สำหรับเปิดฟังยาวๆ)";
+            clearInterval(WorldState.autoTimer);
+        }
+    }
+
+    function startAutoLoop() {
+        clearInterval(WorldState.autoTimer);
+        WorldState.countdown = 8; // ให้เวลาอ่าน/ฟัง 8 วินาทีต่อตอน
+        const label = document.getElementById('auto-label');
+        
+        WorldState.autoTimer = setInterval(() => {
+            if (WorldState.episode >= WorldState.maxEpisodes) {
+                clearInterval(WorldState.autoTimer);
+                return;
+            }
+            label.innerText = `⏳ กำลังจะเล่าตอนถัดไปใน ${WorldState.countdown} วินาที...`;
+            WorldState.countdown -= 1;
+
+            if (WorldState.countdown < 0) {
+                WorldState.countdown = 8;
+                advanceStory();
+            }
+        }, 1000);
+    }
+
+    // ระบบเสียงอ่านเฉพาะตอนล่าสุด
+    function speakLatest() {
+        if (!('speechSynthesis' in window)) {
+            document.getElementById('audio-note').innerText = "เบราว์เซอร์ไม่รองรับเสียงอ่าน แนะนำให้เปิดซาวด์ฝนตกคลอครับ";
+            return;
+        }
+        stopTTS();
+        const latestBlock = document.querySelector('.ep-block.latest div');
+        if (!latestBlock) return;
+
+        const textToRead = latestBlock.innerText;
+        const utter = new SpeechSynthesisUtterance(textToRead);
+        utter.lang = 'th-TH';
+        utter.rate = 0.95;
+
+        const btn = document.getElementById('btn-tts');
+        utter.onstart = () => btn.classList.add('on');
+        utter.onend = () => btn.classList.remove('on');
+        utter.onerror = () => {
+            btn.classList.remove('on');
+            document.getElementById('audio-note').innerText = "⚠️ เครื่องยังไม่มีแพ็กเกจเสียงไทย แนะนำเปิด 'ซาวด์ฝนตก' แทนครับ";
+        };
+
+        window.speechSynthesis.speak(utter);
+    }
+
+    function stopTTS() {
+        if ('speechSynthesis' in window) {
+            window.speechSynthesis.cancel();
+        }
+        document.getElementById('btn-tts').classList.remove('on');
+    }
+
+    // ระบบเสียงซาวด์ฝนตกสังเคราะห์ (Web Audio API - ดังชัวร์ 100% ทุกเครื่อง)
+    let audioCtx = null;
+    let rainNode = null;
+    let isAmbientOn = false;
+
+    function toggleAmbient() {
+        const btn = document.getElementById('btn-ambient');
+        if (isAmbientOn) {
+            if (rainNode) rainNode.disconnect();
+            isAmbientOn = false;
+            btn.classList.remove('on');
+            btn.innerText = "🌧️ ซาวด์ฝนตก";
+        } else {
+            try {
+                if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+
+                const bufferSize = 2 * audioCtx.sampleRate;
+                const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+                const output = noiseBuffer.getChannelData(0);
+                let lastOut = 0.0;
+                for (let i = 0; i < bufferSize; i++) {
+                    const white = Math.random() * 2 - 1;
+                    output[i] = (lastOut + (0.02 * white)) / 1.02;
+                    lastOut = output[i];
+                    output[i] *= 0.15; // ความดังกำลังดีคลอเบาๆ
+                }
+
+                rainNode = audioCtx.createBufferSource();
+                rainNode.buffer = noiseBuffer;
+                rainNode.loop = true;
+                rainNode.connect(audioCtx.destination);
+                rainNode.start(0);
+
+                isAmbientOn = true;
+                btn.classList.add('on');
+                btn.innerText = "🌧️ ซาวด์ฝน: เปิด";
+            } catch (e) {
+                document.getElementById('audio-note').innerText = "ไม่สามารถเปิดเสียงได้ กรุณาแตะหน้าจออีกครั้ง";
+            }
+        }
+    }
+
+    // Sleep Timer
+    let sleepTimerObj = null;
+    function setSleepTimer() {
+        clearTimeout(sleepTimerObj);
+        const mins = parseInt(document.getElementById('sleep-timer').value);
+        if (mins > 0) {
+            sleepTimerObj = setTimeout(() => {
+                if (WorldState.autoPlay) toggleAutoPlay();
+                if (isAmbientOn) toggleAmbient();
+                stopTTS();
+                document.getElementById('audio-note').innerText = "😴 ครบเวลาตั้งปิดอัตโนมัติแล้ว ฝันดีครับ";
+            }, mins * 60 * 1000);
+        }
+    }
+
+    // เริ่มต้นระบบ
+    initStory();
+</script>
+
+</body>
+</html>
