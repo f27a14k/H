@@ -1,25 +1,29 @@
-// โมดูลที่ 3: CastManager (ผู้จัดการวงจรชีวิตตัวละครและการสลับมุมมอง)
 const CastManager = {
-    getCharactersForCurrentChapter() {
-        const story = WorldState.currentStoryData;
-        const ch = WorldState.currentChapter;
-        return story.characters.map(char => {
-            const isPresent = char.activeChapters.includes(ch);
-            const hasAppearedBefore = char.activeChapters.some(c => c <= ch);
-            return {
-                ...char,
-                status: isPresent ? 'active' : (hasAppearedBefore ? 'departed' : 'upcoming')
-            };
-        }).filter(c => c.status !== 'upcoming');
+    characters: [
+        { id: 'narrator', name: '🎙️ ผู้เล่าเรื่อง (หลัก)', role: 'มุมมองบุคคลที่ 3' },
+        { id: 'ek', name: '👤 คุณเอก', role: 'ผู้มาเยือน' },
+        { id: 'man', name: '🗝️ ลุงมั่น', role: 'ผู้ดูแลสถานที่' },
+        { id: 'kong', name: '🕵️ หมวดก้อง', role: 'ผู้สืบสวน' }
+    ],
+
+    isAvailable(charId, episode) {
+        if (charId === 'narrator') return true;
+        if (charId === 'kong' && episode < 2) return false; // หมวดก้องเข้ามาสมทบในบทที่ 2
+        if (charId === 'man' && (episode === 4 || episode === 5)) return false; // ลุงมั่นหายตัวไปในบทที่ 4-5
+        return true;
     },
 
-    validateActivePOV() {
-        if (WorldState.activePOV === 'narrator') return;
-        const chars = this.getCharactersForCurrentChapter();
-        const current = chars.find(c => c.id === WorldState.activePOV);
-        // หากตัวละครที่ฟังอยู่เดินออกจากเหตุการณ์ไปแล้ว ให้ส่งไม้ต่อกลับไปที่ผู้เล่าเรื่องหลักอัตโนมัติ
-        if (!current || current.status !== 'active') {
-            WorldState.activePOV = 'narrator';
+    getStatusLabel(charId, episode) {
+        if (charId === 'narrator') return '';
+        if (charId === 'kong' && episode < 2) return ' (ยังไม่เข้าฉาก)';
+        if (charId === 'man' && (episode === 4 || episode === 5)) return ' (จากไปแล้ว)';
+        return '';
+    },
+
+    validateActivePOV(currentPOV, episode) {
+        if (!this.isAvailable(currentPOV, episode)) {
+            return 'narrator'; // ส่งไม้ต่อกลับมาที่ผู้เล่าเรื่องหลักอัตโนมัติ
         }
+        return currentPOV;
     }
 };

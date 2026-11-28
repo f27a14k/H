@@ -1,47 +1,33 @@
-// โมดูลที่ 1: WorldState (สมองส่วนความจำกลางและตัวกรองไม่ให้ซ้ำ)
 const WorldState = {
-    currentGenre: 'horror',
-    currentChapter: 1,
-    maxUnlockedChapter: 1,
+    genre: 'horror',
+    isFlagship: false,
+    currentEpisode: 1,
+    maxUnlockedEpisode: 1,
     activePOV: 'narrator',
-    usedStoryIds: [],
-    currentStoryData: null,
+    storySeed: null,
+    usedCombinations: [],
+    viewedPOVs: new Set(['narrator_1']),
+    autoPlay: false,
+    autoTimer: null,
 
-    initGenre(genreKey) {
-        this.currentGenre = genreKey;
-        this.currentChapter = 1;
-        this.maxUnlockedChapter = 1;
+    initStory(genreKey, flagship = false) {
+        this.genre = genreKey;
+        this.isFlagship = flagship;
+        this.currentEpisode = 1;
+        this.maxUnlockedEpisode = 1;
         this.activePOV = 'narrator';
-        
-        // เลือกเรื่องใหม่ในแนวนั้นที่ยังไม่เคยเล่น
-        const pool = StoryBlueprint.stories[genreKey];
-        let available = pool.filter(s => !this.usedStoryIds.includes(s.id));
-        if (available.length === 0) {
-            // รีเซ็ตประวัติเฉพาะแนวนั้นหากฟังครบแล้ว
-            this.usedStoryIds = this.usedStoryIds.filter(id => !id.startsWith(genreKey));
-            available = pool;
-        }
-        const selected = available[Math.floor(Math.random() * available.length)];
-        this.usedStoryIds.push(selected.id);
-        this.currentStoryData = selected;
+        this.viewedPOVs = new Set(['narrator_1']);
+        this.storySeed = StoryBlueprint.generateStorySeed(genreKey, flagship, this.usedCombinations);
+        this.usedCombinations.push(this.storySeed.signature);
     },
 
-    advanceChapter() {
-        if (this.currentChapter < 6) {
-            this.currentChapter += 1;
-            if (this.currentChapter > this.maxUnlockedChapter) {
-                this.maxUnlockedChapter = this.currentChapter;
-            }
-            return true;
-        }
-        return false;
+    recordView(povId, ep) {
+        this.viewedPOVs.add(`${povId}_${ep}`);
     },
 
-    jumpToChapter(chapterNum) {
-        if (chapterNum >= 1 && chapterNum <= this.maxUnlockedChapter) {
-            this.currentChapter = chapterNum;
-            return true;
-        }
-        return false;
+    getDiscoveryPercentage() {
+        const totalPossible = 18; // 6 episodes * ~3 key perspectives
+        const rate = Math.min(100, Math.round((this.viewedPOVs.size / totalPossible) * 100));
+        return Math.max(35, rate);
     }
 };
