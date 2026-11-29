@@ -141,8 +141,7 @@ class PlayerUIClass {
     }
 
     const charNames = window.CastManager.currentCast.filter(c => c.id !== 'narrator').map(c => c.name);
-    const escapedNames = charNames.map(n => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
-    const nameRegex = escapedNames.length > 0 ? new RegExp(`(${escapedNames.join('|')})`, 'g') : null;
+    const nameRegex = charNames.length > 0 ? new RegExp('(' + charNames.join('|') + ')', 'g') : null;
 
     const contentEl = document.getElementById('storyContent');
     if (contentEl) {
