@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BobStory Studio - แพลตฟอร์มเรื่องเล่าสืบสวน 2 โหมด</title>
+<style>
+  :root {
+    --accent: #e63946;
+    --accent-glow: rgba(230, 57, 70, 0.25);
+    --bg-dark: #09090b;
+    --bg-card: #18181b;
+    --bg-elevated: #27272a;
+    --text-main: #f4f4f5;
+    --text-muted: #a1a1aa;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Sarabun', 'Segoe UI', sans-serif; }
+  body { background: var(--bg-dark); color: var(--text-main); line-height: 1.65; padding-bottom: 60px; }
+  .container { max-width: 760px; margin: 0 auto; padding: 16px; }
+  
+  header { display: flex; justify-content: space-between; align-items: center; padding: 14px 0; border-bottom: 1px solid #27272a; margin-bottom: 16px; flex-wrap: wrap; gap: 10px; }
+  .logo { font-size: 1.35rem; font-weight: 800; letter-spacing: 0.5px; display: flex; align-items: center; gap: 8px; }
+  .header-btns { display: flex; gap: 8px; }
+  
+  button { background: var(--bg-elevated); color: var(--text-main); border: 1px solid #3f3f46; padding: 8px 14px; border-radius: 8px; cursor: pointer; font-size: 0.9rem; transition: 0.2s; }
+  button:hover { border-color: var(--accent); }
+  button.active, button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  
+  .mode-bar { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; background: var(--bg-card); padding: 6px; border-radius: 10px; margin-bottom: 16px; border: 1px solid #27272a; }
+  .mode-bar button { border: none; background: transparent; padding: 10px; border-radius: 7px; }
+  .mode-bar button.active { background: var(--accent); }
+
+  .canvas-wrap { position: relative; width: 100%; height: 170px; border-radius: 12px; overflow: hidden; margin-bottom: 14px; border: 1px solid #27272a; }
+  canvas { width: 100%; height: 100%; display: block; }
+  .meta-badges { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; font-size: 0.85rem; }
+  .badge { background: var(--bg-card); padding: 4px 10px; border-radius: 6px; border: 1px solid #27272a; color: var(--text-muted); }
+  #storyTitle { font-size: 1.45rem; margin-bottom: 14px; color: #fff; }
+
+  .audio-bar { display: flex; flex-wrap: wrap; gap: 8px; background: var(--bg-card); padding: 12px; border-radius: 10px; margin-bottom: 16px; border: 1px solid #27272a; align-items: center; }
+  .timer-group { display: flex; align-items: center; gap: 6px; margin-left: auto; font-size: 0.85rem; color: var(--text-muted); flex-wrap: wrap; }
+  .timer-btn { padding: 4px 8px; font-size: 0.8rem; }
+
+  .pov-bar { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 12px; }
+  .pov-btn { white-space: nowrap; flex-shrink: 0; }
+  #castStatusBadge { font-size: 0.85rem; background: rgba(255,255,255,0.04); padding: 8px 12px; border-radius: 8px; margin-bottom: 14px; color: #e4e4e7; border: 1px solid #27272a; }
+
+  .story-box { background: var(--bg-card); padding: 20px; border-radius: 12px; border: 1px solid #27272a; margin-bottom: 16px; }
+  .story-para { margin-bottom: 14px; font-size: 1.05rem; color: #e4e4e7; transition: 0.3s; padding: 6px 8px; border-radius: 6px; }
+  .story-para.reading { background: var(--accent-glow); border-left: 3px solid var(--accent); color: #fff; }
+  .char-tag { color: var(--accent); font-weight: 700; }
+
+  .nav-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; gap: 12px; }
+  .timeline-box { background: var(--bg-card); padding: 14px; border-radius: 10px; border: 1px solid #27272a; margin-bottom: 16px; }
+  .timeline-track { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin-top: 10px; }
+  .t-node { text-align: center; padding: 8px 0; background: var(--bg-elevated); border-radius: 8px; cursor: pointer; font-weight: 700; border: 1px solid #3f3f46; }
+  .t-node.visited { border-color: var(--accent); color: var(--accent); }
+  .t-node.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+  #detectivePanel { display: none; background: var(--bg-card); padding: 16px; border-radius: 12px; border: 1px solid var(--accent); margin-bottom: 16px; }
+  #detectivePanel.visible { display: block; }
+  .vote-options { display: flex; flex-direction: column; gap: 8px; margin: 12px 0; }
+  .vote-chip { text-align: left; padding: 10px 14px; }
+  .vote-chip.voted { background: var(--accent-glow); border-color: var(--accent); }
+  .custom-theory { display: flex; gap: 8px; margin-top: 10px; }
+  .custom-theory input { flex: 1; background: var(--bg-dark); border: 1px solid #3f3f46; color: #fff; padding: 8px 12px; border-radius: 8px; }
+  #debateFeed { margin-top: 10px; font-size: 0.9rem; color: #34d399; }
+
+  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.85); z-index: 100; justify-content: center; align-items: center; padding: 16px; }
+  .modal-box { background: var(--bg-card); border: 1px solid #3f3f46; border-radius: 14px; max-width: 560px; width: 100%; padding: 22px; max-height: 90vh; overflow-y: auto; }
+  .genre-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 16px 0; }
+  .genre-card { background: var(--bg-elevated); padding: 14px; border-radius: 10px; border: 1px solid #3f3f46; cursor: pointer; text-align: center; transition: 0.2s; }
+  .genre-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+  .genre-icon { font-size: 1.8rem; margin-bottom: 6px; }
+  .genre-title { font-weight: 700; font-size: 0.95rem; }
+  .genre-desc { font-size: 0.78rem; color: var(--text-muted); margin-top: 4px; }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <div class="logo">🎙️ BOB STORY <span style="font-size:0.75rem; background:var(--accent); padding:2px 8px; border-radius:99px;">STUDIO</span></div>
+    <div class="header-btns">
+      <button onclick="PlayerUI.startFlagship()">⭐ เรื่องเด่น</button>
+      <button class="primary" onclick="PlayerUI.openLobby()">🎲 สุ่มคดีใหม่</button>
+    </div>
+  </header>
+
+  <div class="mode-bar">
+    <button id="btnModeStream" class="active" onclick="PlayerUI.setMode('stream')">🎧 โหมดฟังเพลิน</button>
+    <button id="btnModeDetective" onclick="PlayerUI.setMode('detective')">🕵️ เจาะลึก & เปลี่ยนตอนจบ</button>
+  </div>
+
+  <div class="canvas-wrap"><canvas id="sceneCanvas"></canvas></div>
+
+  <div class="meta-badges">
+    <span class="badge" id="chapterBadge">บทที่ 1 / 6</span>
+    <span class="badge" id="timeBadge">เวลา 21:30 น.</span>
+    <span class="badge" id="locationBadge">📍 สถานที่หลัก</span>
+  </div>
+  <h1 id="storyTitle">กำลังโหลดเรื่องเล่า...</h1>
+
+  <div class="audio-bar">
+    <button id="btnSpeak" onclick="PlayerUI.toggleSpeech()">🔊 ฟังเสียงเล่า</button>
+    <button id="btnAmbient" onclick="PlayerUI.toggleAmbient()">🌧️ ซาวด์ฝน</button>
+    <button id="btnAutoNext" class="active" onclick="PlayerUI.toggleAutoNext()">🔁 Auto: เปิด</button>
+    <div class="timer-group">
+      <span>⏱ ปิดนอน:</span>
+      <button class="timer-btn active" id="timer-0" onclick="PlayerUI.setSleepTimer(0)">ปิด</button>
+      <button class="timer-btn" id="timer-15" onclick="PlayerUI.setSleepTimer(15)">15น.</button>
+      <button class="timer-btn" id="timer-30" onclick="PlayerUI.setSleepTimer(30)">30น.</button>
+      <button class="timer-btn" id="timer-60" onclick="PlayerUI.setSleepTimer(60)">60น.</button>
+      <span id="timerStatus" style="color:var(--accent);"></span>
+    </div>
+  </div>
+
+  <div class="pov-bar" id="povBar"></div>
+  <div id="castStatusBadge"></div>
+
+  <div class="story-box" id="storyContent"></div>
+
+  <div class="nav-row">
+    <span style="font-size:0.85rem; color:var(--text-muted);">อ่านจบแล้วกดไปต่อเพื่อไขปริศนา</span>
+    <button class="primary" onclick="PlayerUI.nextChapter()">บทถัดไป ➔</button>
+  </div>
+
+  <div class="timeline-box">
+    <div style="font-size:0.9rem; font-weight:700;">📍 ไทม์ไลน์เหตุการณ์ (แตะเลขบทเพื่อย้อนฟัง)</div>
+    <div class="timeline-track" id="timelineTrack"></div>
+  </div>
+
+  <div id="detectivePanel">
+    <div style="font-weight:700; font-size:1rem;">🗳️ เลือกทฤษฎีเพื่อเปลี่ยนฉากจบ (มีผลในบทที่ 5–6)</div>
+    <div class="vote-options" id="debateOptions"></div>
+    <div class="custom-theory">
+      <input type="text" id="debateInput" placeholder="หรือพิมพ์ทฤษฎีของคุณเองที่นี่...">
+      <button class="primary" onclick="PlayerUI.submitDebate()">ส่งทฤษฎี</button>
+    </div>
+    <div id="debateFeed"></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="genreLobby">
+  <div class="modal-box">
+    <h2>🎲 เลือกแนวเรื่องที่ต้องการสุ่ม</h2>
+    <p style="font-size:0.85rem; color:var(--text-muted); margin-top:4px;">ระบบจะสุ่มตัวละคร นิสัย บทบาทลับ และคดีใหม่ความยาว 6 บท</p>
+    <div class="genre-grid" id="genreGrid"></div>
+    <button style="width:100%;" onclick="document.getElementById('genreLobby').style.display='none'">ปิดหน้าต่าง</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="summaryModal">
+  <div class="modal-box" style="text-align:center;">
+    <h2>🎉 จบคดีเรียบร้อยแล้ว!</h2>
+    <p id="summaryText" style="margin:14px 0; color:#e4e4e7;"></p>
+    <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+      <button onclick="PlayerUI.copyShareCard()">📋 คัดลอกผลลัพธ์แชร์</button>
+      <button class="primary" onclick="PlayerUI.startNewStoryFromModal()">🎲 สุ่มคดีใหม่ทันที</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const CastManager = {
+  characterPool: [
+    { name: 'คุณเอก', icon: '👤', job: 'สถาปนิกหนุ่ม', personality: 'ขี้ระแวงและใช้สัญชาตญาณ', voiceRate: 1.05, voicePitch: 1.05 },
+    { name: 'ลุงมั่น', icon: '🗝️', job: 'ผู้ดูแลสถานที่เก่าแก่', personality: 'เก็บงำความลับและพูดจาบ่ายเบี่ยง', voiceRate: 0.88, voicePitch: 0.85 },
+    { name: 'หมวดก้อง', icon: '🕵️', job: 'นายตำรวจนอกเครื่องแบบ', personality: 'สุขุม ยึดหลักเหตุผลและจับผิดเวลา', voiceRate: 0.96, voicePitch: 0.95 },
+    { name: 'นักข่าวฟ้า', icon: '📸', job: 'นักข่าวสายสืบสวน', personality: 'กล้าได้กล้าเสีย ชอบขุดคุ้ยความจริง', voiceRate: 1.08, voicePitch: 1.15 },
+    { name: 'สารวัตรวินัย', icon: '🎖️', job: 'อดีตมือปราบคดีเก่า', personality: 'ดุดัน ตรงไปตรงมา ไม่เชื่อเรื่องลี้ลับ', voiceRate: 0.92, voicePitch: 0.82 },
+    { name: 'ดร.นที', icon: '🔬', job: 'นักวิจัยด้านฟิสิกส์และเวลา', personality: 'ช่างวิเคราะห์ ชอบตั้งสมมติฐานซับซ้อน', voiceRate: 1.0, voicePitch: 1.0 },
+    { name: 'แม่ชีบัว', icon: '🪷', job: 'ผู้ปฏิบัติธรรมประจำถิ่น', personality: 'สงบนิ่ง มองเห็นกฎแห่งกรรมเบื้องหลัง', voiceRate: 0.85, voicePitch: 1.05 },
+    { name: 'หมอผีคง', icon: '🧿', job: 'หมอธรรมประจำหมู่บ้าน', personality: 'ลึกลับ พูดจาเป็นปริศนาเตือนภัย', voiceRate: 0.86, voicePitch: 0.80 },
+    { name: 'ทนายพิชัย', icon: '💼', job: 'ทนายความประจำตระกูล', personality: 'เจ้าเล่ห์ รอบคอบ และระมัดระวังคำพูด', voiceRate: 0.95, voicePitch: 0.92 }
+  ],
+  plotArchetypes: [
+    { id: 'lockdown', name: 'ปริศนาห้องปิดตายและการเผชิญหน้า', hasMissing: false, summaryNormal: '🟢 สถานะฉาก: ตัวละครทั้ง 3 คนติดอยู่ในพื้นที่ปิดตายร่วมกัน ต่างฝ่ายต่างจับผิดกันเองตลอดเวลา' },
+    { id: 'vanishing', name: 'การหายตัวไปอย่างลึกลับ', hasMissing: true, summaryNormal: '🟢 สถานะฉาก: ตัวละครทั้ง 3 คนยังอยู่ครบในเส้นเวลาเดียวกัน สามารถกดสลับมุมมองได้' },
+    { id: 'secret_mission', name: 'จดหมายลูกโซ่และคำสั่งลับ', hasMissing: false, summaryNormal: '🟡 สถานะฉาก: ตัวละครทั้ง 3 คนอยู่ครบ แต่ต่างฝ่ายต่างซ่อนคำสั่งลับที่ขัดแย้งกันไว้' },
+    { id: 'fractured_timeline', name: 'ความทรงจำที่บิดเบือนและไทม์ไลน์ซ้อน', hasMissing: false, summaryNormal: '🟣 สถานะฉาก: ตัวละครทั้ง 3 คนอยู่ครบ แต่คำให้การและเหตุการณ์ที่แต่ละคนจำได้ไม่ตรงกันเลย' }
+  ],
+  secretMissions: [
+    { key: 'protect', label: 'ผู้พิทักษ์วัตถุ', goal: 'ได้รับคำสั่งลับให้ปกป้องวัตถุปริศนาไม่ให้ใครทำลายหรือนำออกไป' },
+    { key: 'expose', label: 'ผู้เปิดโปงความลับ', goal: 'แฝงตัวเข้ามาเพื่อขโมยหลักฐานและเปิดเผยความจริงให้คนภายนอกรู้' },
+    { key: 'coverup', label: 'ผู้ปกปิดร่องรอย', goal: 'พยายามทำลายเบาะแสทั้งหมดเพื่อปกป้องคนสำคัญในอดีต' }
+  ],
+  currentCast: [], currentPlot: null, missingCharId: null, missingEpisode: null,
+
+  initDefaultCast() {
+    this.currentPlot = this.plotArchetypes[1];
+    this.currentCast = [
+      { id: 'narrator', name: 'ผู้เล่าเรื่อง (หลัก)', icon: '🎙️', role: 'มุมมองบุคคลที่ 3 เห็นภาพรวมทั้งหมด', missionKey: 'narrator', missionGoal: 'เล่าภาพรวมทั้งหมด', personality: 'เป็นกลาง น่าติดตาม', voiceRate: 0.96, voicePitch: 1.0 },
+      { id: 'c1', name: 'คุณเอก', icon: '👤', job: 'ผู้มาเยือน', role: 'ผู้มาเยือน • นิสัย: ขี้ระแวงและใช้สัญชาตญาณ', missionKey: 'expose', missionGoal: 'ค้นหาความจริงของตระกูล', personality: 'ขี้ระแวงและใช้สัญชาตญาณ', voiceRate: 1.04, voicePitch: 1.05 },
+      { id: 'c2', name: 'ลุงมั่น', icon: '🗝️', job: 'ผู้ดูแลสถานที่', role: 'ผู้ดูแลสถานที่ • นิสัย: เก็บงำความลับ', missionKey: 'protect', missionGoal: 'รักษากฎข้อห้ามของสถานที่', personality: 'เก็บงำความลับและพูดจาบ่ายเบี่ยง', voiceRate: 0.88, voicePitch: 0.85 },
+      { id: 'c3', name: 'หมวดก้อง', icon: '🕵️', job: 'ผู้สืบสวน', role: 'ผู้สืบสวน • นิสัย: สุขุม ยึดหลักเหตุผล', missionKey: 'coverup', missionGoal: 'จับผิดไทม์ไลน์และหลักฐาน', personality: 'สุขุม ยึดหลักเหตุผล', voiceRate: 0.96, voicePitch: 0.95 }
+    ];
+    this.missingCharId = 'c2'; this.missingEpisode = 4;
+    return this.currentCast;
+  },
+
+  generateRandomCast() {
+    const shuffledChars = [...this.characterPool].sort(() => Math.random() - 0.5).slice(0, 3);
+    const shuffledMissions = [...this.secretMissions].sort(() => Math.random() - 0.5);
+    this.currentPlot = this.plotArchetypes[Math.floor(Math.random() * this.plotArchetypes.length)];
+    const dynamicMembers = shuffledChars.map((ch, idx) => ({
+      id: `c${idx + 1}`, name: ch.name, icon: ch.icon, job: ch.job,
+      role: `${ch.job} • ภารกิจ: ${shuffledMissions[idx].label}`,
+      missionKey: shuffledMissions[idx].key, missionGoal: shuffledMissions[idx].goal,
+      personality: ch.personality, voiceRate: ch.voiceRate, voicePitch: ch.voicePitch
+    }));
+    this.currentCast = [
+      { id: 'narrator', name: 'ผู้เล่าเรื่อง (หลัก)', icon: '🎙️', role: 'มุมมองบุคคลที่ 3 เห็นภาพรวมทั้งหมด', missionKey: 'narrator', missionGoal: 'บรรยายภาพรวม', personality: 'เป็นกลาง', voiceRate: 0.96, voicePitch: 1.0 },
+      ...dynamicMembers
+    ];
+    if (this.currentPlot.hasMissing) {
+      const randomMissing = dynamicMembers[Math.floor(Math.random() * dynamicMembers.length)];
+      this.missingCharId = randomMissing.id;
+      this.missingEpisode = Math.random() < 0.5 ? 3 : 4;
+    } else { this.missingCharId = null; this.missingEpisode = null; }
+    return this.currentCast;
+  },
+
+  getCharacterById(id) { return this.currentCast.find(c => c.id === id) || this.currentCast[0]; },
+  isCharacterAvailable(charId, episode) { return !(this.missingCharId && charId === this.missingCharId && episode === this.missingEpisode); },
+  getActiveCast(chapterIndex) { return this.currentCast.filter(c => c.id !== 'narrator' && this.isCharacterAvailable(c.id, chapterIndex + 1)); },
+  getCastSummary(chapterIndex) {
+    const ep = chapterIndex + 1;
+    const plotName = this.currentPlot ? `[พล็อต: ${this.currentPlot.name}] ` : '';
+    if (this.missingCharId && ep === this.missingEpisode) {
+      const missingChar = this.getCharacterById(this.missingCharId);
+      return `⚠️ ${plotName}"${missingChar.name}" แยกตัวหายไปจากเหตุการณ์ในบทนี้! ระบบส่งไม้ต่อให้ตัวละครที่เหลือ`;
+    }
+    return `${plotName}${this.currentPlot ? this.currentPlot.summaryNormal : '🟢 ตัวละครทั้ง 3 คนอยู่ในเหตุการณ์'}`;
+  }
+};
+
+const StoryBlueprint = {
+  genres: [
+    { id: 'horror', name: 'สยองขวัญ & ลี้ลับ', icon: '👻', sub: 'อาถรรพ์ สิ่งลี้ลับ ขนหัวลุก', color: '#e63946' },
+    { id: 'karma', name: 'กฎแห่งกรรม & พื้นบ้าน', icon: '⚖️', sub: 'ผลของการกระทำ คติสอนใจ', color: '#d97706' },
+    { id: 'detective', name: 'สืบสวน & หักมุม', icon: '🕵️', sub: 'จับผิดไทม์ไลน์ ไขคดีลับ', color: '#2563eb' },
+    { id: 'drama', name: 'ดราม่า & ความลับตระกูล', icon: '💔', sub: 'มรดก ความแค้น แรงจูงใจ', color: '#db2777' },
+    { id: 'scifi', name: 'ไซไฟ & ปริศนาเวลา', icon: '🚀', sub: 'ลูปเวลา โลกคู่ขนาน อนาคต', color: '#7c3aed' },
+    { id: 'fantasy', name: 'แฟนตาซี & ผจญภัย', icon: '⚔️', sub: 'คำสาปโบราณ ดินแดนต้องห้าม', color: '#059669' }
+  ],
+  getGenres() {
+    const map = {};
+    this.genres.forEach(g => { map[g.id] = { icon: g.icon, name: g.name, desc: g.sub, accent: g.color }; });
+    return map;
+  },
+  pools: {
+    horror: {
+      places: ['บ้านไม้สักเก่าริมคลอง', 'ตึกผู้ป่วยร้างชั้น 4', 'โรงละครเก่าท้ายตลาด', 'เรือนไทยกลางสวนลึก', 'รีสอร์ตร้างกลางหุบเขาหมอก'],
+      objects: ['กระจกโบราณคลุมผ้าแดง', 'เทปคาสเซ็ตปริศนา', 'หุ่นไม้แกะสลักไร้หน้า', 'ตะเกียงน้ำมันก๊าดเก่า', 'กล่องดนตรีไขลานที่เล่นเองตอนเที่ยงคืน'],
+      anomalies: ['เสียงเคาะจากด้านในผนังตอนตีสาม', 'เงาสะท้อนที่ขยับช้ากว่าตัวจริง', 'กลิ่นธูปอับชื้นทั้งที่ฝนตกหนัก', 'รอยเท้าเปียกโคลนที่หยุดกลางห้อง', 'เสียงกระซิบเรียกชื่อทุกคนดังมาจากใต้พื้นไม้'],
+      twists: ['เจ้าของสถานที่คนก่อนถูกขังวิญญาณไว้ในวัตถุชิ้นนั้น', 'คนที่คอยเตือนภัยตั้งแต่แรกแท้จริงแล้วไม่มีตัวตนอยู่จริง', 'ทุกคนที่เข้ามาล้วนมีส่วนเกี่ยวข้องกับโศกนาฏกรรมในอดีต', 'วิญญาณไม่ได้ต้องการทำร้าย แต่กำลังขอให้ช่วยเปิดโปงฆาตกรตัวจริง']
+    },
+    karma: {
+      places: ['วัดร้างกลางหุบเขา', 'ศาลาท่าน้ำท้ายหมู่บ้าน', 'เรือนไม้ริมป่าช้าเก่า', 'โรงสีข้าวร้างท้ายทุ่ง', 'กุฏิเก่าของอดีตเจ้าอาวาส'],
+      objects: ['พระพุทธรูปโบราณเศียรขาด', 'โฉนดที่ดินเปื้อนคราบหมึก', 'กำไลทองคำโบราณ', 'สมุดบันทึกคำสาบาน', 'หีบไม้สักใส่ทรัพย์สินของวัด'],
+      anomalies: ['ชาวบ้านฝันเห็นเงาดำมานั่งร้องไห้ที่ปลายเตียง', 'เสียงสวดมนต์ดังก้องจากโบสถ์ที่ปิดตาย', 'ลมพายุพัดหมุนเฉพาะรอบบริเวณที่ขุดดิน', 'ไฟไหม้ลุกท่วมเฉพาะสิ่งของที่ได้มาโดยมิชอบ'],
+      twists: ['ภัยอาเพศเกิดจากผลกรรมของบรรพบุรุษที่เคยยักยอกสมบัติวัด', 'คำสาบานในอดีตกำลังย้อนกลับมาทวงคืนตามสัญญา', 'เคราะห์กรรมทั้งหมดจะคลี่คลายก็ต่อเมื่อยอมสารภาพความผิดต่อหน้าพยาน']
+    },
+    detective: {
+      places: ['คฤหาสน์ปิดตายกลางพายุฝน', 'ห้องนิรภัยชั้นใต้ดิน', 'ขบวนรถไฟด่วนรอบดึก', 'โรงแรมหรูบนยอดเขา', 'เรือยอชต์ส่วนตัวกลางทะเลเปิด'],
+      objects: ['นาฬิกาพกเรือนทองที่เข็มหยุดเดิน', 'จดหมายขู่ที่ถูกเผาไปครึ่งแผ่น', 'กุญแจสำรองที่หายไปจากพวง', 'แฟลชไดรฟ์เข้ารหัสที่ซ่อนในด้ามปากกา', 'สมุดเช็คที่เซ็นชื่อไว้ล่วงหน้า'],
+      anomalies: ['ไทม์ไลน์คำให้การของพยานสองคนขัดแย้งกันเอง', 'กล้องวงจรปิดดับไปเพียง 3 นาทีในช่วงเกิดเหตุ', 'ประตูห้องถูกล็อกจากด้านในโดยไม่มีทางออกอื่น', 'พบข้อความรหัสลับซ่อนอยู่หลังกรอบรูป'],
+      twists: ['มีคนจงใจหมุนเข็มนาฬิกาย้อนหลังเพื่อสร้างหลักฐานที่อยู่เท็จ', 'พยานที่ดูน่าสงสัยที่สุดกำลังพยายามปกปิดความผิดให้คนอื่น', 'คดีนี้เป็นการจัดฉากร่วมกันเพื่อลวงให้คนร้ายตัวจริงเปิดเผยตัว']
+    },
+    drama: {
+      places: ['บ้านพักตากอากาศริมทะเล', 'ห้องประชุมใหญ่ของตระกูล', 'คฤหาสน์เก่าแก่ย่านชานเมือง', 'เพนต์เฮาส์หรูใจกลางย่านธุรกิจ'],
+      objects: ['ตู้เซฟนิรภัยรหัส 3 ชั้น', 'พินัยกรรมฉบับแก้ไขล่าสุด', 'ใบตรวจดีเอ็นเอที่ยังไม่ถูกเปิดซอง', 'คลิปเสียงการสนทนาลับในห้องทำงาน'],
+      anomalies: ['พินัยกรรมระบุเงื่อนไขให้ทุกคนอยู่ร่วมกันจนถึงเช้า', 'พบการโอนเงินปริศนาก่อนเจ้าของบ้านจะล้มป่วย', 'ความลับในอดีตถูกส่งเข้ามือถือของทุกคนพร้อมกัน'],
+      twists: ['มรดกทั้งหมดถูกยกให้มูลนิธิไปนานแล้วเพื่อทดสอบธาตุแท้ของทายาท', 'การทะเลาะกันทั้งหมดเป็นแผนการเพื่อเปิดโปงคนทรยศในบ้าน', 'ผู้นำตระกูลแกล้งป่วยหนักเพื่อดูปฏิกิริยาของลูกหลานทุกคน']
+    },
+    scifi: {
+      places: ['สถานีรถไฟใต้ดินร้าง', 'ศูนย์วิจัยบนยอดเขาห่างไกล', 'ห้องทดลองควอนตัมใต้พื้นมหาสมุทร', 'สถานีอวกาศวงโคจรต่ำที่ขาดการติดต่อ'],
+      objects: ['เครื่องบันทึกเสียงจากอนาคต 24 ชั่วโมง', 'นาฬิกาดิจิทัลที่นับถอยหลังไม่หยุด', 'ชิปความทรงจำที่ถูกเข้ารหัสระดับสูงสุด', 'แว่นตาแสดงภาพซ้อนทับของมิติคู่ขนาน'],
+      anomalies: ['ไม่ว่าจะเดินไปทางไหนก็จะวนกลับมาที่จุดเดิมเสมอ', 'สัญญาณโทรศัพท์แสดงวันที่ล่วงหน้าไป 1 ปี', 'ได้ยินเสียงพูดคุยของตัวเองดังมาจากห้องถัดไป'],
+      twists: ['เสียงเตือนในเครื่องบันทึกคือเสียงของตัวเอกในลูปเวลาก่อนหน้า', 'สถานที่แห่งนี้คือพื้นที่จำลองเพื่อทดสอบการตัดสินใจของมนุษย์', 'ตัวละครทั้งสามคือคนคนเดียวกันในช่วงเวลาที่แตกต่างกัน']
+    },
+    fantasy: {
+      places: ['วิหารต้องห้ามกลางป่าหมอก', 'หอคอยแก้วเหนือเมฆ', 'เมืองบาดาลใต้ทะเลสาบ', 'ห้องสมุดเวทมนตร์ไร้จุดจบ'],
+      objects: ['ศิลาผนึกวิญญาณ', 'เข็มทิศชี้ทางสู่ความปรารถนา', 'ตำราเวทมนตร์ที่หน้ากระดาษว่างเปล่า', 'กระจกส่องอดีตและอนาคต'],
+      anomalies: ['หมอกหนาก่อตัวเป็นภาพลวงตาของความกลัวในใจ', 'เข็มทิศหมุนติ้วเมื่อเข้าใกล้แท่นบูชากลางวิหาร', 'เวลาภายในวิหารเดินช้ากว่าโลกภายนอกหลายเท่า'],
+      twists: ['ศิลาผนึกวิญญาณต้องแลกด้วยความทรงจำที่สำคัญที่สุดของผู้ครอบครอง', 'ผู้พิทักษ์วิหารกำลังทดสอบจิตใจมากกว่าพละกำลัง', 'ทางออกที่แท้จริงซ่อนอยู่เบื้องหลังการยอมสละสิ่งของที่ตามหา']
+    }
+  },
+  pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; },
+  generateStory(genreId, isFlagship) {
+    if (isFlagship) {
+      CastManager.initDefaultCast();
+      return this.buildEpisodes('horror', 'เรือนไม้สักคืนพระจันทร์สีเลือด', 'นาฬิกาพกเรือนทองและกระจกแดง', 'เสียงเคาะจากห้องปิดตายตอนเที่ยงคืน', 'เจ้าของเรือนที่แท้จริงซ่อนตัวอยู่ในฐานะผู้ดูแลสถานที่มาตลอด', true);
+    }
+    CastManager.generateRandomCast();
+    const pool = this.pools[genreId] || this.pools.horror;
+    return this.buildEpisodes(genreId, this.pick(pool.places), this.pick(pool.objects), this.pick(pool.anomalies), this.pick(pool.twists), false);
+  },
+  buildEpisodes(genreId, place, obj, anomaly, twist, isFlagship) {
+    const genreObj = this.genres.find(g => g.id === genreId) || this.genres[0];
+    const times = ['21:30 น.', '22:15 น.', '23:00 น.', '00:10 น.', '01:45 น.', '03:00 น.'];
+    const locations = ['โถงทางเข้าหลัก', 'ระเบียงทิศตะวันตก', 'ห้องเก็บของใต้บันได', 'โถงทางเดินชั้นสอง', 'ห้องปิดตาย', 'ลานหน้าอาคาร'];
+    const c1 = CastManager.getCharacterById('c1'), c2 = CastManager.getCharacterById('c2'), c3 = CastManager.getCharacterById('c3');
+    const plotId = CastManager.currentPlot ? CastManager.currentPlot.id : 'vanishing';
+    const missingChar = CastManager.missingCharId ? CastManager.getCharacterById(CastManager.missingCharId) : null;
+    const theories = [
+      `เป็นฝีมือของ "${c2.name}" ที่พยายามซ่อนความลับเกี่ยวกับ${obj}`,
+      `เกิดจากอาถรรพ์และปมปริศนาของ "${anomaly}"`,
+      `"${c1.name}" และ "${c3.name}" กำลังเดินตามรอยกับดักที่ถูกวางไว้`
+    ];
+    const episodes = [];
+    for (let i = 0; i < 6; i++) {
+      const epNum = i + 1;
+      const povData = {
+        narrator: this.createNarratorText(epNum, place, obj, anomaly, twist, c1, c2, c3, plotId, missingChar),
+        c1: this.createCharacterText(c1, epNum, place, obj, anomaly, twist, [c2, c3], plotId, missingChar),
+        c2: this.createCharacterText(c2, epNum, place, obj, anomaly, twist, [c1, c3], plotId, missingChar),
+        c3: this.createCharacterText(c3, epNum, place, obj, anomaly, twist, [c1, c2], plotId, missingChar)
+      };
+      episodes.push({
+        number: epNum, time: times[i], location: locations[i],
+        title: isFlagship ? `คืนพระจันทร์สีเลือด (บทที่ ${epNum})` : `ปริศนาแห่ง${place} (ตอนที่ ${epNum})`,
+        povs: povData
+      });
+    }
+    const storyObj = {
+      genreId, accent: isFlagship ? '#e11d48' : genreObj.color,
+      title: isFlagship ? 'คดีปริศนาคืนพระจันทร์สีเลือด' : `คดีปริศนา: ${place}`,
+      place, obj, anomaly, twist, debateOptions: theories, defaultTwist: twist,
+      activeEndingBranch: 'เส้นเรื่องมาตรฐาน', chapters: episodes
+    };
+    storyObj.baseChapters = JSON.parse(JSON.stringify(episodes));
+    return storyObj;
+  },
+  applyEndingBranch(story, branchIndex, customTheory = '') {
+    if (!story || !story.baseChapters) return;
+    story.chapters = JSON.parse(JSON.stringify(story.baseChapters));
+    if (branchIndex === null || branchIndex === undefined) { story.activeEndingBranch = 'เส้นเรื่องมาตรฐาน'; return; }
+    const c1 = CastManager.getCharacterById('c1'), c2 = CastManager.getCharacterById('c2'), c3 = CastManager.getCharacterById('c3');
+    let newTwist = story.defaultTwist, branchLabel = 'เส้นเรื่องมาตรฐาน';
+    if (branchIndex === 'custom' && customTheory) {
+      newTwist = `ข้อสันนิษฐานของคุณเป็นความจริงทั้งหมด: "${customTheory}" คือเบื้องหลังที่เชื่อมโยงทุกหลักฐานเข้าด้วยกัน`;
+      branchLabel = `สายทฤษฎีลับ: ${customTheory}`;
+    } else if (branchIndex === 0) {
+      newTwist = `${c2.name} คือผู้ที่วางแผนควบคุม${story.obj} มาตั้งแต่ต้น เพื่อปกปิดความลับสำคัญของ${story.place}`;
+      branchLabel = `สายเฉลยที่ 1: เบื้องหลังของ ${c2.name}`;
+    } else if (branchIndex === 1) {
+      newTwist = `ปรากฏการณ์ "${story.anomaly}" ไม่ใช่ฝีมือมนุษย์ แต่เป็นอาถรรพ์ที่ผูกติดอยู่กับ${story.obj} มานานนับร้อยปี`;
+      branchLabel = `สายเฉลยที่ 2: พลังลี้ลับเหนือธรรมชาติ`;
+    } else if (branchIndex === 2) {
+      newTwist = `${c1.name} และ ${c3.name} ต่างรู้ความจริงตั้งแต่แรก การเดินทางมาที่${story.place} คือแผนซ้อนแผนเพื่อเปิดโปงความจริง`;
+      branchLabel = `สายเฉลยที่ 3: แผนซ้อนแผนของผู้มาเยือน`;
+    }
+    story.activeEndingBranch = branchLabel;
+    [4, 5].forEach(idx => {
+      const ch = story.chapters[idx];
+      if (!ch) return;
+      Object.keys(ch.povs).forEach(povKey => {
+        ch.povs[povKey] = ch.povs[povKey].map(line => line.replace(story.defaultTwist, newTwist));
+      });
+    });
+  },
+  createNarratorText(ep, place, obj, anomaly, twist, c1, c2, c3, plotId, missingChar) {
+    const scripts = [
+      [`ความเงียบงันเข้าปกคลุม${place} ทันทีที่เข็มนาฬิกาชี้บอกเวลาสามทุ่มครึ่ง บรรยากาศรอบตัวเย็นยะเยือกผิดปกติ`, `${c1.name} (${c1.job}) ก้าวเท้าเข้ามาสำรวจพื้นที่เป็นคนแรก สายตาสะดุดเข้ากับ${obj} ที่วางเด่นอยู่กลางห้อง`, `ในจังหวะเดียวกัน ${c2.name} กลับยืนมองอยู่ห่างๆ ขณะที่ ${c3.name} กำลังจดบันทึกเวลาการมาถึงของทุกคนอย่างละเอียด`, `ทันใดนั้น ความผิดปกติแรกก็เกิดขึ้น... ${anomaly} ทำให้ทุกคนในที่นั้นหันขวับไปมองหน้ากันโดยไม่ได้นัดหมาย`],
+      [`ยิ่งเวลาล่วงเลยเข้าสู่ช่วงดึก ความตึงเครียดภายใน${place} ก็ยิ่งทวีความรุนแรงขึ้น ทุกคนเริ่มตั้งคำถามถึง${obj}`, `${c1.name} พยายามซักถามถึงที่มาของสิ่งของชิ้นนั้น แต่ ${c2.name} กลับบ่ายเบี่ยงและเตือนให้ทุกคนรีบออกไปก่อนเที่ยงคืน`, `แต่ยังไม่ทันที่จะได้คำตอบ ${anomaly} ก็ดังขึ้นอีกครั้ง คราวนี้มันใกล้เสียจนสัมผัสได้ถึงแรงสั่นสะเทือนใต้ฝ่าเท้า`],
+      [`จุดพลิกผันสำคัญเกิดขึ้นในเวลาห้าทุ่มตรง เมื่อหลักฐานทั้งหมดชี้ไปในทิศทางที่ไม่มีใครคาดคิดมาก่อน`, `${c3.name} ค้นพบบันทึกสำคัญที่ระบุว่า ${c1.name} ไม่ได้เดินทางมาที่นี่ด้วยความบังเอิญ`, (plotId === 'vanishing' && missingChar && CastManager.missingEpisode === 3) ? `ท่ามกลางความชุลมุน "${missingChar.name}" ได้ฉวยโอกาสแยกตัวหายไปจากเหตุการณ์อย่างลึกลับ` : `เสียงล็อกประตูดังก้องไปทั่วโถงทางเดิน ยืนยันว่าทั้งสามคนถูกขังรวมกันอยู่ในพื้นที่นี้โดยไม่มีทางหนี`],
+      [`หลังเที่ยงคืนผ่านไป สถานการณ์ใน${place} ตกอยู่ในสภาวะวิกฤต ทางออกหลักถูกปิดตายโดยสมบูรณ์`, (plotId === 'vanishing' && missingChar) ? `ความตื่นตระหนกเข้าครอบงำเมื่อทุกคนพบว่า "${missingChar.name}" หายตัวไปอย่างไร้ร่องรอย ทิ้งไว้เพียงเบาะแสของ${obj}` : `ทั้งสามคนต้องเผชิญหน้ากันเองในห้องปิดตาย ต่างฝ่ายต่างงัดหลักฐานขึ้นมาจับผิดคำให้การของอีกฝ่าย`, `บรรยากาศของ${anomaly} ทวีความรุนแรงขึ้นรอบตัว ราวกับกำลังบีบคั้นให้ทุกคนคายความลับออกมา`],
+      [`ความจริงที่ถูกปิดบังมานานถูกเปิดเผยออกในวินาทีวิกฤต เมื่อเส้นทางของทุกคนกลับมาบรรจบกันอีกครั้ง`, `ความจริงก็คือ ${twist} ซึ่งเชื่อมโยงเข้ากับ${obj} ที่เป็นจุดเริ่มต้นของเรื่องราวทั้งหมด`, (plotId === 'vanishing' && missingChar) ? `${missingChar.name} ปรากฏตัวขึ้นอีกครั้งในวินาทีสุดท้าย พร้อมกับหลักฐานชิ้นสำคัญที่จะปิดฉากคดีนี้` : `ทั้งสามคนยอมเปิดเผยภารกิจลับของตัวเองออกมา ทำให้จิ๊กซอว์ที่ขาดหายไปต่อกันจนสมบูรณ์`],
+      [`แสงแรกของเช้าวันใหม่สาดส่องเข้ามาใน${place} ขับไล่ความมืดมิดและความหวาดกลัวให้จางหายไป`, `ทุกคนเดินออกมาจากสถานที่แห่งนั้นพร้อมกับความเข้าใจในความจริงที่ว่า ${twist}`, `แม้คดีปริศนาจะปิดฉากลงแล้ว แต่ความทรงจำในค่ำคืนนี้จะยังคงฝังแน่นอยู่ในใจของผู้ที่อยู่ในเหตุการณ์ตลอดไป`]
+    ];
+    return scripts[ep - 1];
+  },
+  createCharacterText(charObj, ep, place, obj, anomaly, twist, others, plotId, missingChar) {
+    const otherNames = others.map(o => o.name).join(' และ ');
+    const isMissingNow = (plotId === 'vanishing' && missingChar && charObj.id === missingChar.id && ep === CastManager.missingEpisode);
+    if (isMissingNow) {
+      return [`ในฐานะ${charObj.job} ผมรู้ดีว่าหากยังอยู่ตรงนี้ต่อไป ความลับเรื่อง${obj} จะต้องถูกเปิดเผยแน่นอน`, `ด้วยนิสัยที่${charObj.personality} ผมจึงตัดสินใจอาศัยจังหวะที่ ${otherNames} กำลังสนใจอยู่กับ${anomaly} แอบปลีกตัวออกมา`, `ผมจำเป็นต้องแยกตัวออกจากเหตุการณ์นี้ชั่วคราว เพื่อทำภารกิจ "${charObj.missionGoal}" ให้สำเร็จด้วยตัวเอง`];
+    }
+    const epFocus = [
+      [`ในฐานะ${charObj.job} เป้าหมายลับของผมในคืนนี้คือการ${charObj.missionGoal} ภายใน${place} แห่งนี้`, `ทันทีที่เกิดเหตุการณ์${anomaly} ขึ้น ผมสังเกตเห็นว่าท่าทีของ ${otherNames} ดูมีพิรุธผิดปกติทันที`, `ด้วยนิสัยที่${charObj.personality} ผมจึงเลือกที่จะเก็บความสงสัยไว้ในใจและแกล้งทำตัวตามน้ำไปก่อน`],
+      [`ยิ่งเวลาล่วงเลยไป ความกดดันใน${place} ยิ่งบีบคั้นเข้ามาจนบรรยากาศตึงเครียดถึงขีดสุด`, `ผมจับตาดูความเคลื่อนไหวรอบๆ ${obj} และมั่นใจว่าคำพูดของ ${otherNames} กำลังปิดบังความจริงบางอย่างอยู่`],
+      [`สถานการณ์ในบทที่ 3 นี้พลิกผันเกินกว่าที่ผมคาดการณ์ไว้ในตอนแรกมาก`, `ผมตัดสินใจเดินเข้าไปเผชิญหน้าและตั้งคำถามกับ ${otherNames} อย่างตรงไปตรงมา`],
+      [`หลังเที่ยงคืนผ่านไป สถานการณ์ใน${place} ตึงเครียดถึงขีดสุด`, `ผมรวบรวมสติและใช้ทักษะของ${charObj.job} วิเคราะห์จุดเชื่อมโยงที่คนอื่นมองข้ามไป`],
+      [`ในที่สุดความจริงทั้งหมดที่ซ่อนอยู่ใน${place} ก็กระจ่างชัดต่อหน้าผมในวินาทีวิกฤต`, `ความจริงก็คือ ${twist} ซึ่งเป็นสิ่งที่เชื่อมโยงเข้ากับภารกิจของผมโดยตรง`],
+      [`แสงเช้าสาดส่องเข้ามาใน${place} เป็นสัญญาณว่าค่ำคืนอันยาวนานได้สิ้นสุดลงอย่างสมบูรณ์`, `ผมมองย้อนกลับไปยังเหตุการณ์ทั้งหมดด้วยความเข้าใจในความจริงที่ว่า ${twist}`]
+    ];
+    return epFocus[ep - 1];
+  }
+};
+
+const WorldState = {
+  mode: 'stream', genreId: 'horror', episode: 1, activePOV: 'narrator', storyData: null, visitedPOVs: new Set(['narrator']), votedTheories: {},
+  initNewStory(genreId, isFlagship = false) {
+    this.genreId = genreId; this.episode = 1; this.activePOV = 'narrator';
+    this.visitedPOVs = new Set(['narrator']); this.votedTheories = {};
+    this.storyData = StoryBlueprint.generateStory(genreId, isFlagship);
+    return this.storyData;
+  },
+  getState() { return { mode: this.mode, genre: this.genreId, chapterIndex: this.episode - 1, activePov: this.activePOV, story: this.storyData }; },
+  setMode(mode) {
+    this.mode = mode;
+    if (this.storyData) {
+      if (mode === 'stream') StoryBlueprint.applyEndingBranch(this.storyData, null);
+      else {
+        const lastVote = this.votedTheories[this.episode] || Object.values(this.votedTheories).pop();
+        if (lastVote) StoryBlueprint.applyEndingBranch(this.storyData, lastVote.index, lastVote.customText);
+      }
+    }
+  },
+  setChapter(idx) { this.episode = idx + 1; },
+  setPov(povId) { this.activePOV = povId; this.visitedPOVs.add(povId); },
+  recordVote(theory, optionIndex = 0, customText = '') {
+    this.votedTheories[this.episode] = { theory, index: optionIndex, customText };
+    if (this.mode === 'detective' && this.storyData) StoryBlueprint.applyEndingBranch(this.storyData, optionIndex, customText);
+  },
+  getDiscoveryStats() {
+    const ratio = Math.min(1, this.visitedPOVs.size / 4);
+    const voteBonus = Object.keys(this.votedTheories).length > 0 ? 15 : 0;
+    return { percentage: Math.min(100, Math.round(ratio * 85) + voteBonus), endingBranch: this.storyData ? this.storyData.activeEndingBranch : 'เส้นเรื่องมาตรฐาน' };
+  }
+};
+
+const SceneCanvas = (() => {
+  let canvas, ctx, animId, particles = [], cfg = { genre: 'horror', chapter: 1, title: '', time: '', accent: '#e11d48' };
+  const PALETTES = {
+    horror: { bg1: '#09090b', bg2: '#270910', accent: '#e11d48' },
+    karma: { bg1: '#14110b', bg2: '#2c1e0a', accent: '#d97706' },
+    detective: { bg1: '#09101a', bg2: '#0f2537', accent: '#2563eb' },
+    drama: { bg1: '#160c14', bg2: '#2e1026', accent: '#db2777' },
+    scifi: { bg1: '#090818', bg2: '#1a103c', accent: '#7c3aed' },
+    fantasy: { bg1: '#061410', bg2: '#0c2e24', accent: '#059669' }
+  };
+  function init(id) {
+    canvas = document.getElementById(id); if (!canvas) return;
+    ctx = canvas.getContext('2d');
+    const resize = () => { canvas.width = canvas.parentElement.getBoundingClientRect().width || 600; canvas.height = 170; };
+    resize(); window.addEventListener('resize', resize);
+    for (let i = 0; i < 35; i++) particles.push({ x: Math.random() * 600, y: Math.random() * 170, r: Math.random() * 2.5 + 1, vy: Math.random() * 1 + 0.3, a: Math.random() * 0.6 + 0.2 });
+    const render = () => {
+      const w = canvas.width, h = canvas.height, p = PALETTES[cfg.genre] || PALETTES.horror;
+      const g = ctx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, p.bg1); g.addColorStop(1, p.bg2);
+      ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+      particles.forEach(pt => {
+        pt.y -= pt.vy * 0.4; if (pt.y < 0) pt.y = h;
+        ctx.fillStyle = p.accent; ctx.globalAlpha = pt.a;
+        ctx.beginPath(); ctx.arc(pt.x % w, pt.y, pt.r, 0, Math.PI * 2); ctx.fill();
+      });
+      ctx.globalAlpha = 1; ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(0, h - 38, w, 38);
+      ctx.fillStyle = p.accent; ctx.font = 'bold 12px sans-serif'; ctx.fillText(`บทที่ ${cfg.chapter} • ${cfg.time}`, 14, h - 15);
+      ctx.fillStyle = '#fff'; ctx.font = '13px sans-serif'; ctx.fillText(cfg.title.substring(0, 40), 135, h - 15);
+      animId = requestAnimationFrame(render);
+    };
+    if (animId) cancelAnimationFrame(animId);
+    render();
+  }
+  return { init, updateScene: (c) => { cfg = { ...cfg, ...c }; } };
+})();
+
+const PlayerUI = (() => {
+  let uiMode = 'stream', selectedVoteIndex = null, isSpeaking = false, isAmbientOn = false, autoNext = true;
+  let audioCtx = null, ambientNode = null, speechTimer = null, sleepTimerId = null;
+
+  function init() {
+    const grid = document.getElementById('genreGrid');
+    const genres = StoryBlueprint.getGenres();
+    grid.innerHTML = Object.keys(genres).map(k => `<div class="genre-card" onclick="PlayerUI.selectGenre('${k}')"><div class="genre-icon">${genres[k].icon}</div><div class="genre-title">${genres[k].name}</div><div class="genre-desc">${genres[k].desc}</div></div>`).join('');
+    SceneCanvas.init('sceneCanvas');
+    loadStory('horror', false);
+  }
+  function openLobby() { stopSpeech(); document.getElementById('genreLobby').style.display = 'flex'; }
+  function selectGenre(k) { document.getElementById('genreLobby').style.display = 'none'; loadStory(k, false); }
+  function startFlagship() { document.getElementById('genreLobby').style.display = 'none'; loadStory('horror', true); }
+
+  function loadStory(genreKey, isFlagship) {
+    selectedVoteIndex = null;
+    const story = WorldState.initNewStory(genreKey, isFlagship);
+    WorldState.setMode(uiMode);
+    document.documentElement.style.setProperty('--accent', story.accent);
+    document.documentElement.style.setProperty('--accent-glow', story.accent + '40');
+    document.getElementById('debateFeed').textContent = '';
+    renderCurrentState();
+  }
+
+  function setMode(mode) {
+    uiMode = mode; WorldState.setMode(mode);
+    document.getElementById('btnModeStream').classList.toggle('active', mode === 'stream');
+    document.getElementById('btnModeDetective').classList.toggle('active', mode === 'detective');
+    document.getElementById('detectivePanel').classList.toggle('visible', mode === 'detective');
+    renderCurrentState();
+  }
+
+  function renderCurrentState() {
+    const state = WorldState.getState(), ch = state.story.chapters[state.chapterIndex];
+    const povText = ch.povs[state.activePov] || ch.povs.narrator;
+    document.getElementById('chapterBadge').textContent = `บทที่ ${state.chapterIndex + 1} / 6`;
+    document.getElementById('timeBadge').textContent = `เวลา ${ch.time}`;
+    document.getElementById('locationBadge').textContent = `📍 ${ch.location}`;
+    document.getElementById('storyTitle').textContent = `${state.story.title} — ${ch.title}`;
+    SceneCanvas.updateScene({ genre: state.genre, chapter: state.chapterIndex + 1, title: ch.title, time: ch.time, accent: state.story.accent });
+
+    const charNames = CastManager.currentCast.filter(c => c.id !== 'narrator').map(c => c.name);
+    const nameRegex = charNames.length > 0 ? new RegExp(`(${charNames.join('|')})`, 'g') : null;
+    const currentChar = CastManager.getCharacterById(state.activePov);
+    const povHeader = (state.activePov === 'narrator')
+      ? `<div style="background:rgba(255,255,255,0.06); padding:10px 14px; border-radius:8px; border-left:4px solid #a1a1aa; font-size:0.9rem; margin-bottom:14px;">🎙️ <b>มุมมองผู้เล่าหลัก (บุคคลที่ 3):</b> มองเห็นภาพรวมทั้งหมด</div>`
+      : `<div style="background:var(--accent-glow); padding:10px 14px; border-radius:8px; border-left:4px solid var(--accent); font-size:0.9rem; margin-bottom:14px;">${currentChar.icon} <b>มุมมองส่วนตัวของ ${currentChar.name}</b> (${currentChar.job})<br><span style="font-size:0.82rem;">🎯 เป้าหมายลับ: ${currentChar.missionGoal}</span></div>`;
+
+    document.getElementById('storyContent').innerHTML = povHeader + povText.map((p, idx) => {
+      const highlighted = nameRegex ? p.replace(nameRegex, '<span class="char-tag">$1</span>') : p;
+      return `<p class="story-para" id="para-${idx}">${highlighted}</p>`;
+    }).join('');
+
+    const activeChars = CastManager.getActiveCast(state.chapterIndex);
+    let povHtml = `<button class="pov-btn ${state.activePov === 'narrator' ? 'active' : ''}" onclick="PlayerUI.switchPov('narrator')">🎙️ ผู้เล่าหลัก</button>`;
+    activeChars.forEach(c => { povHtml += `<button class="pov-btn ${state.activePov === c.id ? 'active' : ''}" onclick="PlayerUI.switchPov('${c.id}')">${c.icon} ${c.name}</button>`; });
+    document.getElementById('povBar').innerHTML = povHtml;
+    document.getElementById('castStatusBadge').textContent = CastManager.getCastSummary(state.chapterIndex);
+
+    document.getElementById('timelineTrack').innerHTML = state.story.chapters.map((c, idx) => `<div class="t-node ${idx === state.chapterIndex ? 'active' : (idx < state.chapterIndex ? 'visited' : '')}" onclick="PlayerUI.jumpToChapter(${idx})">${idx + 1}</div>`).join('');
+    document.getElementById('debateOptions').innerHTML = (state.story.debateOptions || []).map((opt, idx) => `<button class="vote-chip${selectedVoteIndex === idx ? ' voted' : ''}" onclick="PlayerUI.voteTheory(${idx})">🗳️ ${opt}</button>`).join('');
+    if (isSpeaking) playSpeechChunks(povText);
+  }
+
+  function switchPov(id) { WorldState.setPov(id); renderCurrentState(); }
+  function jumpToChapter(idx) { WorldState.setChapter(idx); renderCurrentState(); }
+  function voteTheory(idx) {
+    const state = WorldState.getState(), theory = state.story.debateOptions[idx] || '';
+    selectedVoteIndex = idx; WorldState.setMode(uiMode); WorldState.recordVote(theory, idx);
+    document.getElementById('debateFeed').textContent = `🔮 ปลดล็อกฉากจบ "${state.story.activeEndingBranch}" เรียบร้อยแล้ว!`;
+    renderCurrentState();
+  }
+  function submitDebate() {
+    const input = document.getElementById('debateInput'); if (!input.value.trim()) return;
+    const val = input.value.trim(), state = WorldState.getState();
+    selectedVoteIndex = 'custom'; WorldState.setMode(uiMode); WorldState.recordVote(val, 'custom', val);
+    document.getElementById('debateFeed').textContent = `🔮 ปลดล็อกฉากจบลับจากข้อสันนิษฐาน "${val}" แล้ว!`;
+    input.value = ''; renderCurrentState();
+  }
+  function nextChapter() {
+    const state = WorldState.getState();
+    if (state.chapterIndex + 1 < 6) { WorldState.setChapter(state.chapterIndex + 1); renderCurrentState(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+    else {
+      stopSpeech();
+      const stats = WorldState.getDiscoveryStats();
+      document.getElementById('summaryText').textContent = `คุณไขความลับและสำรวจมุมมองตัวละครไปได้ ${stats.percentage}% (${stats.endingBranch})`;
+      document.getElementById('summaryModal').style.display = 'flex';
+    }
+  }
+  function copyShareCard() {
+    const state = WorldState.getState(), stats = WorldState.getDiscoveryStats();
+    navigator.clipboard.writeText(`🕵️ ฉันเพิ่งสืบคดี "${state.story.title}" บน BobStory จบ 6 บท (ไขความลับได้ ${stats.percentage}% | ${stats.endingBranch})`);
+    alert('คัดลอกข้อความเรียบร้อย!');
+  }
+  function startNewStoryFromModal() { document.getElementById('summaryModal').style.display = 'none'; loadStory(WorldState.getState().genre, false); }
+  function toggleSpeech() {
+    if (isSpeaking) stopSpeech();
+    else {
+      isSpeaking = true; const btn = document.getElementById('btnSpeak'); btn.classList.add('active'); btn.textContent = '⏸️ หยุดเสียง';
+      const state = WorldState.getState(), ch = state.story.chapters[state.chapterIndex];
+      playSpeechChunks(ch.povs[state.activePov] || ch.povs.narrator);
+    }
+  }
+  function playSpeechChunks(paragraphs) {
+    if (!('speechSynthesis' in window)) return;
+    window.speechSynthesis.cancel(); let idx = 0;
+    const charInfo = CastManager.getCharacterById(WorldState.getState().activePov);
+    function speakNext() {
+      if (!isSpeaking || idx >= paragraphs.length) { if (isSpeaking && autoNext) speechTimer = setTimeout(() => nextChapter(), 1500); return; }
+      document.querySelectorAll('.story-para').forEach(el => el.classList.remove('reading'));
+      const activeEl = document.getElementById(`para-${idx}`); if (activeEl) activeEl.classList.add('reading');
+      const utter = new SpeechSynthesisUtterance(paragraphs[idx]);
+      utter.lang = 'th-TH'; utter.rate = charInfo ? charInfo.voiceRate : 0.96; utter.pitch = charInfo ? charInfo.voicePitch : 1.0;
+      utter.onend = utter.onerror = () => { idx++; speakNext(); };
+      window.speechSynthesis.speak(utter);
+    }
+    speakNext();
+  }
+  function stopSpeech() {
+    isSpeaking = false; clearTimeout(speechTimer); if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    const btn = document.getElementById('btnSpeak'); if (btn) { btn.classList.remove('active'); btn.textContent = '🔊 ฟังเสียงเล่า'; }
+  }
+  function toggleAmbient() {
+    const btn = document.getElementById('btnAmbient');
+    if (!isAmbientOn) {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const bufferSize = 2 * audioCtx.sampleRate, noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate), output = noiseBuffer.getChannelData(0);
+      let lastOut = 0.0;
+      for (let i = 0; i < bufferSize; i++) { const w = Math.random() * 2 - 1; output[i] = (lastOut + (0.02 * w)) / 1.02; lastOut = output[i]; output[i] *= 0.12; }
+      ambientNode = audioCtx.createBufferSource(); ambientNode.buffer = noiseBuffer; ambientNode.loop = true; ambientNode.connect(audioCtx.destination); ambientNode.start(0);
+      isAmbientOn = true; btn.classList.add('active'); btn.textContent = '🌧️ ซาวด์: เปิด';
+    } else {
+      if (ambientNode) ambientNode.stop(); isAmbientOn = false; btn.classList.remove('active'); btn.textContent = '🌧️ ซาวด์ฝน';
+    }
+  }
+  function toggleAutoNext() {
+    autoNext = !autoNext; const btn = document.getElementById('btnAutoNext');
+    btn.classList.toggle('active', autoNext); btn.textContent = autoNext ? '🔁 Auto: เปิด' : '🔁 Auto: ปิด';
+  }
+  function setSleepTimer(minutes) {
+    clearTimeout(sleepTimerId);
+    document.querySelectorAll('.timer-btn').forEach(b => b.classList.remove('active'));
+    const activeBtn = document.getElementById(`timer-${minutes}`); if (activeBtn) activeBtn.classList.add('active');
+    const statusEl = document.getElementById('timerStatus');
+    if (minutes === 0) { statusEl.textContent = ''; return; }
+    statusEl.textContent = `(${minutes}น.)`;
+    sleepTimerId = setTimeout(() => { stopSpeech(); if (isAmbientOn) toggleAmbient(); statusEl.textContent = '💤 ปิดแล้ว'; }, minutes * 60 * 1000);
+  }
+  init();
+  return { openLobby, selectGenre, startFlagship, setMode, switchPov, jumpToChapter, voteTheory, submitDebate, nextChapter, copyShareCard, startNewStoryFromModal, toggleSpeech, toggleAmbient, toggleAutoNext, setSleepTimer };
+})();
+</script>
+</body>
+</html>
