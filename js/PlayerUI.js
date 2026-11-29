@@ -49,16 +49,19 @@ const PlayerUI = (() => {
 
     function openLobby() {
         stopSpeech();
-        document.getElementById('genreLobby').style.display = 'block';
+        const lobby = document.getElementById('genreLobby');
+        if (lobby) lobby.style.display = 'block';
     }
 
     function selectGenre(genreKey) {
-        document.getElementById('genreLobby').style.display = 'none';
+        const lobby = document.getElementById('genreLobby');
+        if (lobby) lobby.style.display = 'none';
         loadStory(genreKey, false);
     }
 
     function startFlagship() {
-        document.getElementById('genreLobby').style.display = 'none';
+        const lobby = document.getElementById('genreLobby');
+        if (lobby) lobby.style.display = 'none';
         loadStory('horror', true);
     }
 
@@ -82,9 +85,12 @@ const PlayerUI = (() => {
     function setMode(mode) {
         uiMode = mode;
         WorldState.setMode(mode);
-        document.getElementById('btnModeStream').classList.toggle('active', mode === 'stream');
-        document.getElementById('btnModeDetective').classList.toggle('active', mode === 'detective');
-        document.getElementById('detectivePanel').classList.toggle('visible', mode === 'detective');
+        const btnStream = document.getElementById('btnModeStream');
+        const btnDet = document.getElementById('btnModeDetective');
+        const detPanel = document.getElementById('detectivePanel');
+        if (btnStream) btnStream.classList.toggle('active', mode === 'stream');
+        if (btnDet) btnDet.classList.toggle('active', mode === 'detective');
+        if (detPanel) detPanel.classList.toggle('visible', mode === 'detective');
         if (typeof AnalyticsEngine !== 'undefined') {
             AnalyticsEngine.trackEvent('mode_switch', { mode });
         }
@@ -93,12 +99,16 @@ const PlayerUI = (() => {
 
     function renderCurrentState() {
         const state = WorldState.getState();
+        if (!state.story) return;
         const ch = state.story.chapters[state.chapterIndex];
         const povText = ch.povs[state.activePov] || ch.povs.narrator;
 
-        document.getElementById('chapterBadge').textContent = `บทที่ ${state.chapterIndex + 1} / ${state.story.chapters.length}`;
-        document.getElementById('timeBadge').textContent = `เวลา ${ch.time}`;
-        document.getElementById('storyTitle').textContent = `${state.story.title} — ${ch.title}`;
+        const chBadge = document.getElementById('chapterBadge');
+        const tmBadge = document.getElementById('timeBadge');
+        const titleEl = document.getElementById('storyTitle');
+        if (chBadge) chBadge.textContent = `บทที่ ${state.chapterIndex + 1} / ${state.story.chapters.length}`;
+        if (tmBadge) tmBadge.textContent = `เวลา ${ch.time}`;
+        if (titleEl) titleEl.textContent = `${state.story.title} — ${ch.title}`;
 
         if (typeof SceneCanvas !== 'undefined') {
             SceneCanvas.updateScene({
@@ -111,12 +121,14 @@ const PlayerUI = (() => {
         }
 
         const contentEl = document.getElementById('storyContent');
-        contentEl.innerHTML = povText.map((p, idx) => {
-            const highlighted = p.replace(/(คุณเอก|ลุงมั่น|หมวดก้อง)/g, '<span class="char-tag">$1</span>');
-            const isEndingChanged = (state.chapterIndex >= 4 && uiMode === 'detective' && state.story.activeEndingBranch !== 'เส้นเรื่องมาตรฐาน');
-            const extraStyle = (isEndingChanged && idx >= 2) ? ' style="border-left: 3px solid var(--accent); padding-left: 10px; background: rgba(255,255,255,0.04); border-radius: 4px;"' : '';
-            return `<p class="story-para" id="para-${idx}"${extraStyle}>${highlighted}</p>`;
-        }).join('');
+        if (contentEl) {
+            contentEl.innerHTML = povText.map((p, idx) => {
+                const highlighted = p.replace(/(คุณเอก|ลุงมั่น|หมวดก้อง)/g, '<span class="char-tag">$1</span>');
+                const isEndingChanged = (state.chapterIndex >= 4 && uiMode === 'detective' && state.story.activeEndingBranch !== 'เส้นเรื่องมาตรฐาน');
+                const extraStyle = (isEndingChanged && idx >= 2) ? ' style="border-left: 3px solid var(--accent); padding-left: 10px; background: rgba(255,255,255,0.04); border-radius: 4px;"' : '';
+                return `<p class="story-para" id="para-${idx}"${extraStyle}>${highlighted}</p>`;
+            }).join('');
+        }
 
         renderPovButtons(ch);
         renderTimeline(state);
@@ -133,8 +145,9 @@ const PlayerUI = (() => {
 
     function renderPovButtons(ch) {
         const povBar = document.getElementById('povBar');
+        if (!povBar) return;
         const state = WorldState.getState();
-        const activeChars = CastManager.getActiveCast(state.chapterIndex);
+        const activeChars = typeof CastManager !== 'undefined' ? CastManager.getActiveCast(state.chapterIndex) : [];
 
         let html = `<button class="pov-btn ${state.activePov === 'narrator' ? 'active' : ''}" onclick="PlayerUI.switchPov('narrator')">🎙️ ผู้เล่าหลัก (บุคคลที่ 3)</button>`;
         activeChars.forEach(c => {
@@ -155,14 +168,15 @@ const PlayerUI = (() => {
 
     function renderTimeline(state) {
         const track = document.getElementById('timelineTrack');
-        if (!track) return;
-        track.innerHTML = state.story.chapters.map((c, idx) => {
-            const cls = idx === state.chapterIndex ? 'active' : (idx < state.chapterIndex ? 'visited' : '');
-            return `<div class="t-node ${cls}" onclick="PlayerUI.jumpToChapter(${idx})" title="${c.time}">${idx + 1}</div>`;
-        }).join('');
+        if (track) {
+            track.innerHTML = state.story.chapters.map((c, idx) => {
+                const cls = idx === state.chapterIndex ? 'active' : (idx < state.chapterIndex ? 'visited' : '');
+                return `<div class="t-node ${cls}" onclick="PlayerUI.jumpToChapter(${idx})" title="${c.time}">${idx + 1}</div>`;
+            }).join('');
+        }
 
         const badge = document.getElementById('castStatusBadge');
-        if (badge) {
+        if (badge && typeof CastManager !== 'undefined') {
             badge.textContent = CastManager.getCastSummary(state.chapterIndex);
         }
     }
@@ -215,6 +229,7 @@ const PlayerUI = (() => {
 
     function submitDebate() {
         const input = document.getElementById('debateInput');
+        if (!input) return;
         const val = input.value.trim();
         if (!val) return;
 
@@ -263,21 +278,25 @@ const PlayerUI = (() => {
         const branchNote = (uiMode === 'detective' && stats.endingBranch !== 'เส้นเรื่องมาตรฐาน')
             ? ` (ปลดล็อกฉากจบ: ${stats.endingBranch})`
             : '';
-        document.getElementById('summaryText').textContent =
-            `คุณไขความลับและสำรวจมุมมองตัวละครไปได้ ${stats.percentage}% ของเหตุการณ์ทั้งหมด${branchNote} ข้อมูลการฟังถูกส่งไปปรับค่าน้ำหนักเรื่องเล่าในอนาคตเรียบร้อยแล้ว`;
-        document.getElementById('summaryModal').style.display = 'flex';
+        const sumText = document.getElementById('summaryText');
+        const sumModal = document.getElementById('summaryModal');
+        if (sumText) {
+            sumText.textContent = `คุณไขความลับและสำรวจมุมมองตัวละครไปได้ ${stats.percentage}% ของเหตุการณ์ทั้งหมด${branchNote} ข้อมูลการฟังถูกส่งไปปรับค่าน้ำหนักเรื่องเล่าในอนาคตเรียบร้อยแล้ว`;
+        }
+        if (sumModal) sumModal.style.display = 'flex';
     }
 
     function copyShareCard() {
         const state = WorldState.getState();
         const stats = WorldState.getDiscoveryStats();
         const shareMsg = `🕵️ ฉันเพิ่งสืบคดี "${state.story.title}" บน BobStory จบ 6 บท (ไขความลับได้ ${stats.percentage}% | ${stats.endingBranch}) ลองเข้ามาเทียบมุมมองตัวละครดูสิ!`;
-        navigator.clipboard.writeText(shareMsg);
+        if (navigator.clipboard) navigator.clipboard.writeText(shareMsg);
         alert('คัดลอกข้อความสรุปทฤษฎีเรียบร้อย! นำไปวางแชร์ในโซเชียลได้เลย');
     }
 
     function startNewStoryFromModal() {
-        document.getElementById('summaryModal').style.display = 'none';
+        const sumModal = document.getElementById('summaryModal');
+        if (sumModal) sumModal.style.display = 'none';
         const state = WorldState.getState();
         loadStory(state.genre, false);
     }
@@ -287,8 +306,11 @@ const PlayerUI = (() => {
             stopSpeech();
         } else {
             isSpeaking = true;
-            document.getElementById('btnSpeak').classList.add('active');
-            document.getElementById('btnSpeak').textContent = '⏸️ หยุดเสียง';
+            const btn = document.getElementById('btnSpeak');
+            if (btn) {
+                btn.classList.add('active');
+                btn.textContent = '⏸️ หยุดเสียง';
+            }
             const state = WorldState.getState();
             const ch = state.story.chapters[state.chapterIndex];
             const povText = ch.povs[state.activePov] || ch.povs.narrator;
@@ -360,21 +382,27 @@ const PlayerUI = (() => {
             ambientNode.connect(audioCtx.destination);
             ambientNode.start(0);
             isAmbientOn = true;
-            btn.classList.add('active');
-            btn.textContent = '🌧️ ซาวด์: เปิด';
+            if (btn) {
+                btn.classList.add('active');
+                btn.textContent = '🌧️ ซาวด์: เปิด';
+            }
         } else {
             if (ambientNode) ambientNode.stop();
             isAmbientOn = false;
-            btn.classList.remove('active');
-            btn.textContent = '🌧️ ซาวด์ฝน';
+            if (btn) {
+                btn.classList.remove('active');
+                btn.textContent = '🌧️ ซาวด์ฝน';
+            }
         }
     }
 
     function toggleAutoNext() {
         autoNext = !autoNext;
         const btn = document.getElementById('btnAutoNext');
-        btn.classList.toggle('active', autoNext);
-        btn.textContent = autoNext ? '🔁 Auto: เปิด' : '🔁 Auto: ปิด';
+        if (btn) {
+            btn.classList.toggle('active', autoNext);
+            btn.textContent = autoNext ? '🔁 Auto: เปิด' : '🔁 Auto: ปิด';
+        }
     }
 
     window.addEventListener('DOMContentLoaded', init);

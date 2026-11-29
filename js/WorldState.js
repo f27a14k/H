@@ -8,8 +8,6 @@ const WorldState = {
   storyData: null,
   visitedPOVs: new Set(['narrator']),
   votedTheories: {},
-  selectedEndingBranch: 'default',
-  selectedCustomTheory: '',
   usedSeeds: [],
 
   initNewStory(genreId, isFlagship = false) {
@@ -24,8 +22,6 @@ const WorldState = {
     this.activePOV = 'narrator';
     this.visitedPOVs = new Set(['narrator']);
     this.votedTheories = {};
-    this.selectedEndingBranch = 'default';
-    this.selectedCustomTheory = '';
     this.storyData = StoryBlueprint.generateWeightedStory(genreId, isFlagship, this.usedSeeds);
     this.usedSeeds.push(this.storyData.seedKey);
     if (this.usedSeeds.length > 20) this.usedSeeds.shift();
@@ -43,11 +39,15 @@ const WorldState = {
 
   setMode(mode) {
     this.mode = mode;
-    if (this.storyData && typeof StoryBlueprint !== 'undefined') {
-      if (mode === 'detective') {
-        StoryBlueprint.applyEndingBranch(this.storyData, this.selectedEndingBranch, this.selectedCustomTheory);
+    if (this.storyData && typeof StoryBlueprint.applyEndingBranch === 'function') {
+      if (mode !== 'detective') {
+        StoryBlueprint.applyEndingBranch(this.storyData, 'standard', '');
       } else {
-        StoryBlueprint.applyEndingBranch(this.storyData, 'default');
+        const lastKey = Object.keys(this.votedTheories).pop();
+        if (lastKey) {
+          const v = this.votedTheories[lastKey];
+          StoryBlueprint.applyEndingBranch(this.storyData, v.optionIndex, v.customText);
+        }
       }
     }
   },
@@ -65,21 +65,17 @@ const WorldState = {
     this.visitedPOVs.add(povId);
   },
 
-  recordVote(theory, branchIndex = 'default', customText = '') {
-    this.votedTheories[this.episode] = theory;
-    if (this.mode === 'detective') {
-      this.selectedEndingBranch = branchIndex;
-      this.selectedCustomTheory = customText;
-      if (this.storyData && typeof StoryBlueprint !== 'undefined') {
-        StoryBlueprint.applyEndingBranch(this.storyData, branchIndex, customText);
-      }
+  recordVote(theory, optionIndex = 0, customText = '') {
+    this.votedTheories[this.episode] = { theory, optionIndex, customText };
+    if (this.mode === 'detective' && this.storyData && typeof StoryBlueprint.applyEndingBranch === 'function') {
+      StoryBlueprint.applyEndingBranch(this.storyData, optionIndex, customText || theory);
     }
   },
 
   getDiscoveryStats() {
     return {
       percentage: this.calculateDiscoveryPercent(),
-      endingBranch: (this.mode === 'detective' && this.storyData) ? this.storyData.activeEndingBranch : 'เส้นเรื่องมาตรฐาน'
+      endingBranch: (this.storyData && this.storyData.activeEndingBranch) ? this.storyData.activeEndingBranch : 'เส้นเรื่องมาตรฐาน'
     };
   },
 
