@@ -124,12 +124,24 @@ const PlayerUI = (() => {
 
         const contentEl = document.getElementById('storyContent');
         if (contentEl) {
-            contentEl.innerHTML = povText.map((p, idx) => {
+            const currentChar = CastManager.getCharacterById(state.activePov);
+            const povHeader = (state.activePov === 'narrator')
+                ? `<div style="background:rgba(255,255,255,0.06); padding:10px 14px; border-radius:8px; border-left:4px solid #a1a1aa; font-size:0.9rem; color:#d4d4d8;">
+                     🎙️ <b>มุมมองผู้เล่าหลัก (บุคคลที่ 3):</b> มองเห็นภาพรวมและเหตุการณ์ที่เกิดขึ้นกับทุกคนพร้อมกัน
+                   </div>`
+                : `<div style="background:var(--accent-glow); padding:10px 14px; border-radius:8px; border-left:4px solid var(--accent); font-size:0.9rem; color:#fff;">
+                     ${currentChar.icon} <b>มุมมองส่วนตัวของ ${currentChar.name}</b> (${currentChar.job})<br>
+                     <span style="font-size:0.82rem; color:#e4e4e7;">🎯 เป้าหมายลับ: ${currentChar.missionGoal}</span>
+                   </div>`;
+
+            const paragraphsHtml = povText.map((p, idx) => {
                 const highlighted = nameRegex ? p.replace(nameRegex, '<span class="char-tag">$1</span>') : p;
                 const isEndingChanged = (state.chapterIndex >= 4 && uiMode === 'detective' && state.story.activeEndingBranch !== 'เส้นเรื่องมาตรฐาน');
                 const extraStyle = (isEndingChanged && idx >= 2) ? ' style="border-left: 3px solid var(--accent); padding-left: 10px; background: rgba(255,255,255,0.04); border-radius: 4px;"' : '';
                 return `<p class="story-para" id="para-${idx}"${extraStyle}>${highlighted}</p>`;
             }).join('');
+
+            contentEl.innerHTML = povHeader + paragraphsHtml;
         }
 
         renderPovButtons(ch);
@@ -144,7 +156,6 @@ const PlayerUI = (() => {
             playSpeechChunks(povText);
         }
     }
-
     function renderPovButtons(ch) {
         const povBar = document.getElementById('povBar');
         if (!povBar) return;
@@ -400,41 +411,36 @@ const PlayerUI = (() => {
             }
         }
     }
-
     function toggleAutoNext() {
-        autoNext = !autoNext;
-        const btn = document.getElementById('btnAutoNext');
-        if (btn) {
-            btn.classList.toggle('active', autoNext);
-            btn.textContent = autoNext ? '🔁 Auto: เปิด' : '🔁 Auto: ปิด';
-        }
-    }
-
-    function setSleepTimer(minutes) {
-        clearTimeout(sleepTimerId);
-        document.querySelectorAll('.timer-btn').forEach(b => b.classList.remove('active'));
-        const activeBtn = document.getElementById(`timer-${minutes}`);
-        if (activeBtn) activeBtn.classList.add('active');
-
-        const statusEl = document.getElementById('timerStatus');
-        if (minutes === 0) {
-            if (statusEl) statusEl.textContent = '';
-            return;
-        }
-        if (statusEl) statusEl.textContent = `จะปิดอัตโนมัติใน ${minutes} นาที`;
-        sleepTimerId = setTimeout(() => {
-            stopSpeech();
-            if (isAmbientOn) toggleAmbient();
-            if (statusEl) statusEl.textContent = '💤 ปิดระบบตามเวลาแล้ว';
-        }, minutes * 60 * 1000);
-    }
-
-    window.addEventListener('DOMContentLoaded', init);
-
-    return {
-        openLobby, selectGenre, startFlagship, setMode,
-        switchPov, jumpToChapter, voteTheory, submitDebate,
-        nextChapter, copyShareCard, startNewStoryFromModal,
-        toggleSpeech, toggleAmbient, toggleAutoNext, setSleepTimer
-    };
+autoNext = !autoNext;
+const btn = document.getElementById('btnAutoNext');
+if (btn) {
+btn.classList.toggle('active', autoNext);
+btn.textContent = autoNext ? '🔁 Auto: เปิด' : '🔁 Auto: ปิด';
+}
+}
+function setSleepTimer(minutes) {
+clearTimeout(sleepTimerId);
+document.querySelectorAll('.timer-btn').forEach(b => b.classList.remove('active'));
+const activeBtn = document.getElementById(timer-${minutes});
+if (activeBtn) activeBtn.classList.add('active');
+const statusEl = document.getElementById('timerStatus');
+if (minutes === 0) {
+if (statusEl) statusEl.textContent = '';
+return;
+}
+if (statusEl) statusEl.textContent = จะปิดอัตโนมัติใน ${minutes} นาที;
+sleepTimerId = setTimeout(() => {
+stopSpeech();
+if (isAmbientOn) toggleAmbient();
+if (statusEl) statusEl.textContent = '💤 ปิดระบบตามเวลาแล้ว';
+}, minutes * 60 * 1000);
+}
+window.addEventListener('DOMContentLoaded', init);
+return {
+openLobby, selectGenre, startFlagship, setMode,
+switchPov, jumpToChapter, voteTheory, submitDebate,
+nextChapter, copyShareCard, startNewStoryFromModal,
+toggleSpeech, toggleAmbient, toggleAutoNext, setSleepTimer
+};
 })();
