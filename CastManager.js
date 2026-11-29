@@ -90,7 +90,7 @@ class CastManagerClass {
     this.missingEpisode = null;
   }
   initDefaultCast() {
-    this.currentPlot = this.plotArchetypes[0];
+    this.currentPlot = this.plotArchetypes.at(0);
     this.currentCast = new Array(
       this.config.defaultNarrator,
       { id: 'c1', name: 'คุณเอก', icon: '🔦', job: 'นักสำรวจสถานที่เก่า', role: 'ผู้มาเยือน • นิสัย: ขี้ระแวงและใช้สัญชาตญาณ', missionKey: 'expose', missionGoal: 'ค้นหาความจริงของตระกูล', personality: 'ขี้ระแวงและใช้สัญชาตญาณ', voiceRate: 1.04, voicePitch: 1.05 },
@@ -137,7 +137,7 @@ class CastManagerClass {
   }
 
   getCharacterById(id) {
-    return this.currentCast.find(c => c.id === id) || this.currentCast[0];
+    return this.currentCast.find(c => c.id === id) || this.currentCast.at(0);
   }
   
   
