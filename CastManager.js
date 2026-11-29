@@ -89,9 +89,8 @@ class CastManagerClass {
     this.missingCharId = null;
     this.missingEpisode = null;
   }
-
   initDefaultCast() {
-    this.currentPlot = this.plotArchetypes[1];
+    this.currentPlot = this.plotArchetypes[0];
     this.currentCast = new Array(
       this.config.defaultNarrator,
       { id: 'c1', name: 'คุณเอก', icon: '🔦', job: 'นักสำรวจสถานที่เก่า', role: 'ผู้มาเยือน • นิสัย: ขี้ระแวงและใช้สัญชาตญาณ', missionKey: 'expose', missionGoal: 'ค้นหาความจริงของตระกูล', personality: 'ขี้ระแวงและใช้สัญชาตญาณ', voiceRate: 1.04, voicePitch: 1.05 },
@@ -106,35 +105,42 @@ class CastManagerClass {
   generateRandomCast(genreId = 'horror') {
     const pool = this.genreCharacterPools[genreId] || this.genreCharacterPools.horror;
     const shuffledChars = pool.slice().sort(() => Math.random() - 0.5).slice(0, 3);
-const shuffledMissions = this.secretMissions.slice().sort(() => Math.random() - 0.5);
-this.currentPlot = this.plotArchetypes[Math.floor(Math.random() * this.plotArchetypes.length)];
-const dynamicMembers = shuffledChars.map((ch, idx) => ({
-id: c${idx + 1},
-name: ch.name,
-icon: ch.icon,
-job: ch.job,
-role: ${ch.job} • ภารกิจ: ${shuffledMissions[idx].label},
-missionKey: shuffledMissions[idx].key,
-missionGoal: shuffledMissions[idx].goal,
-personality: ch.personality,
-voiceRate: ch.voiceRate,
-voicePitch: ch.voicePitch
-}));
-this.currentCast = new Array(this.config.defaultNarrator, ...dynamicMembers);
-if (this.currentPlot.hasMissing) {
-const randomMissing = dynamicMembers[Math.floor(Math.random() * dynamicMembers.length)];
-this.missingCharId = randomMissing.id;
-const opts = this.config.missingEpisodeOptions;
-this.missingEpisode = opts[Math.floor(Math.random() * opts.length)];
-} else {
-this.missingCharId = null;
-this.missingEpisode = null;
-}
-return this.currentCast;
-}
-getCharacterById(id) {
-return this.currentCast.find(c => c.id === id) || this.currentCast[0];
-}
+    const shuffledMissions = this.secretMissions.slice().sort(() => Math.random() - 0.5);
+    this.currentPlot = this.plotArchetypes[Math.floor(Math.random() * this.plotArchetypes.length)];
+
+    const dynamicMembers = shuffledChars.map((ch, idx) => ({
+      id: `c${idx + 1}`,
+      name: ch.name,
+      icon: ch.icon,
+      job: ch.job,
+      role: `${ch.job} • ภารกิจ: ${shuffledMissions[idx].label}`,
+      missionKey: shuffledMissions[idx].key,
+      missionGoal: shuffledMissions[idx].goal,
+      personality: ch.personality,
+      voiceRate: ch.voiceRate,
+      voicePitch: ch.voicePitch
+    }));
+
+    this.currentCast = new Array(this.config.defaultNarrator, ...dynamicMembers);
+
+    if (this.currentPlot.hasMissing) {
+      const randomMissing = dynamicMembers[Math.floor(Math.random() * dynamicMembers.length)];
+      this.missingCharId = randomMissing.id;
+      const opts = this.config.missingEpisodeOptions;
+      this.missingEpisode = opts[Math.floor(Math.random() * opts.length)];
+    } else {
+      this.missingCharId = null;
+      this.missingEpisode = null;
+    }
+
+    return this.currentCast;
+  }
+
+  getCharacterById(id) {
+    return this.currentCast.find(c => c.id === id) || this.currentCast[0];
+  }
+  
+  
 isCharacterAvailable(charId, episode) {
 if (this.missingCharId && charId === this.missingCharId && episode === this.missingEpisode) {
 return false;
