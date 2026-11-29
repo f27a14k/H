@@ -561,25 +561,75 @@ const PlayerUI = (() => {
       playSpeechChunks(ch.povs[state.activePov] || ch.povs.narrator);
     }
   }
+    let currentUtter = null; // เก็บตัวแปรไว้ป้องกันเบราว์เซอร์ตัดเสียงกลางคัน
+
   function playSpeechChunks(paragraphs) {
     if (!('speechSynthesis' in window)) return;
-    window.speechSynthesis.cancel(); let idx = 0;
+    window.speechSynthesis.cancel();
+    clearTimeout(speechTimer);
+    let idx = 0;
     const charInfo = CastManager.getCharacterById(WorldState.getState().activePov);
+
     function speakNext() {
-      if (!isSpeaking || idx >= paragraphs.length) { if (isSpeaking && autoNext) speechTimer = setTimeout(() => nextChapter(), 1500); return; }
+      if (!isSpeaking) return;
+
+      // เมื่ออ่านครบทุกย่อหน้าในบทแล้ว
+      if (idx >= paragraphs.length) {
+        document.querySelectorAll('.story-para').forEach(el => el.classList.remove('reading'));
+        if (autoNext) {
+          speechTimer = setTimeout(() => {
+            if (isSpeaking) nextChapter();
+          }, 2200); // หน่วงเวลา 2.2 วินาทีหลังอ่านจบจริงค่อยเปลี่ยนบท
+        } else {
+          stopSpeech();
+        }
+        return;
+      }
+
       document.querySelectorAll('.story-para').forEach(el => el.classList.remove('reading'));
-      const activeEl = document.getElementById(`para-${idx}`); if (activeEl) activeEl.classList.add('reading');
-      const utter = new SpeechSynthesisUtterance(paragraphs[idx]);
-      utter.lang = 'th-TH'; utter.rate = charInfo ? charInfo.voiceRate : 0.96; utter.pitch = charInfo ? charInfo.voicePitch : 1.0;
-      utter.onend = utter.onerror = () => { idx++; speakNext(); };
-      window.speechSynthesis.speak(utter);
+      const activeEl = document.getElementById(`para-${idx}`);
+      if (activeEl) {
+        activeEl.classList.add('reading');
+        activeEl.scrollIntoView({ behavior: 'smooth', block: 'center' }); // เลื่อนจอตามย่อหน้าที่กำลังอ่าน
+      }
+
+      currentUtter = new SpeechSynthesisUtterance(paragraphs[idx]);
+      currentUtter.lang = 'th-TH';
+      currentUtter.rate = charInfo ? charInfo.voiceRate : 0.96;
+      currentUtter.pitch = charInfo ? charInfo.voicePitch : 1.0;
+
+      currentUtter.onend = () => {
+        if (!isSpeaking) return;
+        idx++;
+        speechTimer = setTimeout(speakNext, 450); // เว้นจังหวะหายใจ 0.45 วินาทีระหว่างย่อหน้า
+      };
+
+      currentUtter.onerror = (e) => {
+        if (e.error === 'interrupted' || e.error === 'canceled') return;
+        idx++;
+        speakNext();
+      };
+
+      window.speechSynthesis.speak(currentUtter);
     }
-    speakNext();
+
+    // หน่วงเวลาเล็กน้อยหลังสั่ง cancel() เพื่อให้เบราว์เซอร์เคลียร์เสียงเก่าเสร็จก่อน
+    speechTimer = setTimeout(speakNext, 120);
   }
+
   function stopSpeech() {
-    isSpeaking = false; clearTimeout(speechTimer); if ('speechSynthesis' in window) window.speechSynthesis.cancel();
-    const btn = document.getElementById('btnSpeak'); if (btn) { btn.classList.remove('active'); btn.textContent = '🔊 ฟังเสียงเล่า'; }
+    isSpeaking = false;
+    clearTimeout(speechTimer);
+    currentUtter = null;
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    document.querySelectorAll('.story-para').forEach(el => el.classList.remove('reading'));
+    const btn = document.getElementById('btnSpeak');
+    if (btn) {
+      btn.classList.remove('active');
+      btn.textContent = '🔊 ฟังเสียงเล่า';
+    }
   }
+  
   function toggleAmbient() {
     const btn = document.getElementById('btnAmbient');
     if (!isAmbientOn) {
