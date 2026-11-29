@@ -55,19 +55,20 @@ map[k] = { icon: g.icon, name: g.name, desc: g.sub, accent: g.color };
 });
 return map;
 }
-weightedPick(items, weightMap) {
-if (!weightMap || Object.keys(weightMap).length === 0) {
-return items[Math.floor(Math.random() * items.length)];
-}
-const weightedList = items.map(item => ({ item, weight: (weightMap[item] || 1) }));
-const totalWeight = weightedList.reduce((sum, entry) => sum + entry.weight, 0);
-let r = Math.random() * totalWeight;
-for (let i = 0; i < weightedList.length; i++) {
-if (r < weightedList[i].weight) return weightedList[i].item;
-r -= weightedList[i].weight;
-}
-return items[0];
-}
+  weightedPick(items, weightMap) {
+    if (!weightMap || Object.keys(weightMap).length === 0) {
+      return items[Math.floor(Math.random() * items.length)];
+    }
+    const weightedList = items.map(item => ({ item, weight: (weightMap[item] || 1) }));
+    const totalWeight = weightedList.reduce((sum, entry) => sum + entry.weight, 0);
+    let r = Math.random() * totalWeight;
+    for (let i = 0; i < weightedList.length; i++) {
+      if (r < weightedList[i].weight) return weightedList[i].item;
+      r -= weightedList[i].weight;
+    }
+    return items[0];
+  }
+
 generateWeightedStory(genreId, isFlagship, usedSeeds) {
 if (isFlagship) {
 CastManager.initDefaultCast();
