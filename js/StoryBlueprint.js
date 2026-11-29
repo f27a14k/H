@@ -111,6 +111,19 @@ const StoryBlueprint = {
 
     const times = ['21:30 น.', '22:15 น.', '23:00 น.', '00:10 น.', '01:45 น.', '03:00 น.'];
 
+    const debateOptions = [
+      `เป็นฝีมือของ "ลุงมั่น" ที่พยายามซ่อนความลับเกี่ยวกับ${obj}`,
+      `เกิดจากอาถรรพ์และปมปริศนาของ "${anomaly}"`,
+      `"คุณเอก" และ "หมวดก้อง" กำลังเดินตามรอยกับดักที่ถูกวางไว้`
+    ];
+
+    const endingTwists = {
+      default: twist,
+      [debateOptions[0]]: `ลุงมั่นคือผู้บงการที่แอบซ่อน${obj} ไว้ตั้งแต่แรก เพื่อปกปิดความลับในอดีตของ${place} ไม่ให้ใครล่วงรู้`,
+      [debateOptions[1]]: `ไม่มีใครในนี้เป็นคนร้าย เพราะเหตุการณ์${anomaly} คืออาถรรพ์ที่แท้จริงของ${place} ซึ่งกำลังเรียกร้องการชดใช้`,
+      [debateOptions[2]]: `ทั้งหมดคือแผนการจัดฉากร่วมกันระหว่างคุณเอกและหมวดก้อง เพื่อลวงให้ผู้ที่อยู่เบื้องหลัง${obj} เปิดเผยตัวตนออกมา`
+    };
+
     const episodes = [];
     for (let i = 0; i < 6; i++) {
       const epNum = i + 1;
@@ -127,11 +140,7 @@ const StoryBlueprint = {
         arcLabel: arcLabels[i],
         title: `ปริศนาแห่ง${place} (ตอนที่ ${epNum})`,
         elements: [place, obj, anomaly, twist],
-        theories: [
-          `เป็นฝีมือของ "ลุงมั่น" ที่พยายามซ่อนความลับเกี่ยวกับ${obj}`,
-          `เกิดจากอาถรรพ์และปมปริศนาของ "${anomaly}"`,
-          `"คุณเอก" และ "หมวดก้อง" กำลังเดินตามรอยกับดักที่ถูกวางไว้`
-        ],
+        theories: debateOptions,
         views: povData,
         povs: povData
       });
@@ -147,10 +156,28 @@ const StoryBlueprint = {
       obj,
       anomaly,
       twist,
-      debateOptions: episodes[0].theories,
+      endingTwists,
+      debateOptions,
       episodes,
       chapters: episodes
     };
+  },
+
+  applyEndingTwist(story, selectedTwist) {
+    const activeTwist = selectedTwist || story.twist;
+    const { place, obj, anomaly } = story;
+    [5, 6].forEach(epNum => {
+      const ep = story.chapters[epNum - 1];
+      if (!ep) return;
+      const updatedPovs = {
+        narrator: this.createNarratorText(epNum, place, obj, anomaly, activeTwist),
+        ek: this.createCharacterText('ek', epNum, place, obj, anomaly, activeTwist),
+        man: this.createCharacterText('man', epNum, place, obj, anomaly, activeTwist),
+        kong: this.createCharacterText('kong', epNum, place, obj, anomaly, activeTwist)
+      };
+      ep.views = updatedPovs;
+      ep.povs = updatedPovs;
+    });
   },
 
   createNarratorText(ep, place, obj, anomaly, twist) {
