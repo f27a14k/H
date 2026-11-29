@@ -11,7 +11,7 @@ class PlayerUIClass {
     this.ambientNode = null;
     this.speechTimer = null;
     this.sleepTimerId = null;
-    this.speechUtterances = new Array();
+    this.speechUtterances = [];
   }
 
   init() {
@@ -138,8 +138,7 @@ class PlayerUIClass {
         time: ch.time,
         accent: state.story.accent
       });
-    }
-
+  }
     const charNames = window.CastManager.currentCast.filter(c => c.id !== 'narrator').map(c => c.name);
     const nameRegex = charNames.length > 0 ? new RegExp('(' + charNames.join('|') + ')', 'g') : null;
 
@@ -209,7 +208,7 @@ class PlayerUIClass {
   renderDebateBox(state) {
     const optEl = document.getElementById('debateOptions');
     if (!optEl) return;
-    const options = state.story.debateOptions || new Array();
+    const options = state.story.debateOptions || [];
     optEl.innerHTML = options.map((opt, idx) => {
       const votedCls = this.selectedVoteIndex === idx ? ' voted' : '';
       return `<button class="vote-chip${votedCls}" onclick="PlayerUI.voteTheory(${idx})">🗳️ ${opt}</button>`;
@@ -218,12 +217,11 @@ class PlayerUIClass {
 
   voteTheory(optionIndex) {
     const state = window.WorldState.getState();
-    const theory = (state.story.debateOptions || new Array())[optionIndex] || '';
+    const theory = (state.story.debateOptions || [])[optionIndex] || '';
     this.selectedVoteIndex = optionIndex;
     window.WorldState.setMode(this.uiMode);
-
-  window.WorldState.recordVote(theory, optionIndex);
-if (window.AnalyticsEngine) window.AnalyticsEngine.trackVote(theory, state.genre, this.getActiveElements());
+    window.WorldState.recordVote(theory, optionIndex);
+    if (window.AnalyticsEngine) window.AnalyticsEngine.trackVote(theory, state.genre, this.getActiveElements());
 const feedEl = document.getElementById('debateFeed');
 if (feedEl) {
 feedEl.textContent = this.uiMode === 'detective'
@@ -268,8 +266,8 @@ const sumModal = document.getElementById('summaryModal');
 if (sumText) sumText.textContent = คุณไขความลับและสำรวจมุมมองตัวละครไปได้ ${stats.percentage}% ของเหตุการณ์ทั้งหมด${branchNote};
 if (sumModal) sumModal.style.display = 'flex';
 }
-}
-copyShareCard() {
+  }
+  copyShareCard() {
 const state = window.WorldState.getState();
 const stats = window.WorldState.getDiscoveryStats();
 navigator.clipboard.writeText(🕵️ ฉันเพิ่งสืบคดี "${state.story.title}" บน BobStory จบ ${state.story.chapters.length} บท (ไขความลับได้ ${stats.percentage}% | ${stats.endingBranch}));
@@ -279,8 +277,8 @@ startNewStoryFromModal() {
 const sumModal = document.getElementById('summaryModal');
 if (sumModal) sumModal.style.display = 'none';
 this.loadStory(window.WorldState.getState().genre, false);
-  }
-  toggleSpeech() {
+}
+toggleSpeech() {
 if (this.isSpeaking) {
 this.stopSpeech();
 } else {
@@ -299,7 +297,7 @@ playSpeechChunks(paragraphs) {
 if (!('speechSynthesis' in window)) return;
 window.speechSynthesis.cancel();
 clearTimeout(this.speechTimer);
-this.speechUtterances = new Array();
+this.speechUtterances = [];
 const charInfo = window.CastManager.getCharacterById(window.WorldState.getState().activePov);
 const rate = charInfo ? charInfo.voiceRate : this.cfg.audio.defaultRate;
 const pitch = charInfo ? charInfo.voicePitch : this.cfg.audio.defaultPitch;
@@ -317,7 +315,6 @@ activeEl.classList.add('reading');
 activeEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 };
-// เปลี่ยนบทเฉพาะเมื่อ "ย่อหน้าสุดท้าย" อ่านจบลงจริงๆ เท่านั้น
 if (idx === paragraphs.length - 1) {
 utter.onend = () => {
 if (!this.isSpeaking) return;
@@ -343,7 +340,7 @@ this.speechUtterances.forEach(u => window.speechSynthesis.speak(u));
 stopSpeech() {
 this.isSpeaking = false;
 clearTimeout(this.speechTimer);
-this.speechUtterances = new Array();
+this.speechUtterances = [];
 if ('speechSynthesis' in window) window.speechSynthesis.cancel();
 document.querySelectorAll('.story-para').forEach(el => el.classList.remove('reading'));
 const btn = document.getElementById('btnSpeak');
