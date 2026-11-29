@@ -8,7 +8,8 @@ const WorldState = {
   storyData: null,
   visitedPOVs: new Set(['narrator']),
   votedTheories: {},
-  selectedEndingTheory: null,
+  selectedEndingBranch: 'default',
+  selectedCustomTheory: '',
   usedSeeds: [],
 
   initNewStory(genreId, isFlagship = false) {
@@ -23,7 +24,8 @@ const WorldState = {
     this.activePOV = 'narrator';
     this.visitedPOVs = new Set(['narrator']);
     this.votedTheories = {};
-    this.selectedEndingTheory = null;
+    this.selectedEndingBranch = 'default';
+    this.selectedCustomTheory = '';
     this.storyData = StoryBlueprint.generateWeightedStory(genreId, isFlagship, this.usedSeeds);
     this.usedSeeds.push(this.storyData.seedKey);
     if (this.usedSeeds.length > 20) this.usedSeeds.shift();
@@ -35,7 +37,6 @@ const WorldState = {
       genre: this.genreId,
       chapterIndex: this.episode - 1,
       activePov: this.activePOV,
-      selectedEndingTheory: this.selectedEndingTheory,
       story: this.storyData
     };
   },
@@ -43,11 +44,10 @@ const WorldState = {
   setMode(mode) {
     this.mode = mode;
     if (this.storyData && typeof StoryBlueprint !== 'undefined') {
-      if (mode === 'detective' && this.selectedEndingTheory) {
-        const mappedTwist = this.storyData.endingTwists[this.selectedEndingTheory] || this.selectedEndingTheory;
-        StoryBlueprint.applyEndingTwist(this.storyData, mappedTwist);
+      if (mode === 'detective') {
+        StoryBlueprint.applyEndingBranch(this.storyData, this.selectedEndingBranch, this.selectedCustomTheory);
       } else {
-        StoryBlueprint.applyEndingTwist(this.storyData, this.storyData.twist);
+        StoryBlueprint.applyEndingBranch(this.storyData, 'default');
       }
     }
   },
@@ -65,20 +65,21 @@ const WorldState = {
     this.visitedPOVs.add(povId);
   },
 
-  recordVote(theory) {
+  recordVote(theory, branchIndex = 'default', customText = '') {
     this.votedTheories[this.episode] = theory;
     if (this.mode === 'detective') {
-      this.selectedEndingTheory = theory;
+      this.selectedEndingBranch = branchIndex;
+      this.selectedCustomTheory = customText;
       if (this.storyData && typeof StoryBlueprint !== 'undefined') {
-        const mappedTwist = this.storyData.endingTwists[theory] || `ทฤษฎีของผู้สืบสวนได้รับการพิสูจน์ว่าเป็นจริง: ${theory}`;
-        StoryBlueprint.applyEndingTwist(this.storyData, mappedTwist);
+        StoryBlueprint.applyEndingBranch(this.storyData, branchIndex, customText);
       }
     }
   },
 
   getDiscoveryStats() {
     return {
-      percentage: this.calculateDiscoveryPercent()
+      percentage: this.calculateDiscoveryPercent(),
+      endingBranch: (this.mode === 'detective' && this.storyData) ? this.storyData.activeEndingBranch : 'เส้นเรื่องมาตรฐาน'
     };
   },
 

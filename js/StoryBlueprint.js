@@ -110,19 +110,11 @@ const StoryBlueprint = {
     ];
 
     const times = ['21:30 น.', '22:15 น.', '23:00 น.', '00:10 น.', '01:45 น.', '03:00 น.'];
-
     const debateOptions = [
       `เป็นฝีมือของ "ลุงมั่น" ที่พยายามซ่อนความลับเกี่ยวกับ${obj}`,
       `เกิดจากอาถรรพ์และปมปริศนาของ "${anomaly}"`,
       `"คุณเอก" และ "หมวดก้อง" กำลังเดินตามรอยกับดักที่ถูกวางไว้`
     ];
-
-    const endingTwists = {
-      default: twist,
-      [debateOptions[0]]: `ลุงมั่นคือผู้บงการที่แอบซ่อน${obj} ไว้ตั้งแต่แรก เพื่อปกปิดความลับในอดีตของ${place} ไม่ให้ใครล่วงรู้`,
-      [debateOptions[1]]: `ไม่มีใครในนี้เป็นคนร้าย เพราะเหตุการณ์${anomaly} คืออาถรรพ์ที่แท้จริงของ${place} ซึ่งกำลังเรียกร้องการชดใช้`,
-      [debateOptions[2]]: `ทั้งหมดคือแผนการจัดฉากร่วมกันระหว่างคุณเอกและหมวดก้อง เพื่อลวงให้ผู้ที่อยู่เบื้องหลัง${obj} เปิดเผยตัวตนออกมา`
-    };
 
     const episodes = [];
     for (let i = 0; i < 6; i++) {
@@ -156,31 +148,54 @@ const StoryBlueprint = {
       obj,
       anomaly,
       twist,
-      endingTwists,
+      defaultTwist: twist,
+      activeEndingBranch: 'default',
       debateOptions,
       episodes,
       chapters: episodes
     };
   },
 
-  applyEndingTwist(story, selectedTwist) {
-    const activeTwist = selectedTwist || story.twist;
-    const { place, obj, anomaly } = story;
+  applyEndingBranch(story, branchIndex, customTheoryText = '') {
+    if (!story) return;
+    let resolvedTwist = story.defaultTwist;
+    let branchLabel = 'เส้นเรื่องมาตรฐาน';
+
+    if (branchIndex === 0) {
+      resolvedTwist = `ลุงมั่นคือผู้บงการที่แอบสับเปลี่ยน${story.obj} ตั้งแต่ก่อนทุกคนจะมาถึง เพื่อปกปิดความลับในอดีตของ${story.place}`;
+      branchLabel = 'สายที่ 1: ความลับของลุงมั่น';
+    } else if (branchIndex === 1) {
+      resolvedTwist = `เหตุการณ์ทั้งหมดไม่ได้เกิดจากฝีมือมนุษย์ แต่เป็นพลังอาถรรพ์ของ "${story.anomaly}" ที่ตื่นขึ้นเพราะ${story.obj}`;
+      branchLabel = 'สายที่ 2: อาถรรพ์เหนือธรรมชาติ';
+    } else if (branchIndex === 2) {
+      resolvedTwist = `คุณเอกและหมวดก้องแกล้งทำเป็นติดกับดัก เพื่อล่อให้ผู้อยู่เบื้องหลังใน${story.place} เผยตัวออกมาในวินาทีสุดท้าย`;
+      branchLabel = 'สายที่ 3: แผนซ้อนแผนของผู้สืบสวน';
+    } else if (branchIndex === 'custom' && customTheoryText) {
+      resolvedTwist = `ข้อสันนิษฐานของผู้ฟังเป็นจริงทุกประการ: "${customTheoryText}" คือกุญแจสำคัญที่ไขปริศนาทั้งหมดใน${story.place}`;
+      branchLabel = 'สายลับ: ทฤษฎีของผู้ฟัง';
+    } else {
+      branchIndex = 'default';
+    }
+
+    story.twist = resolvedTwist;
+    story.activeEndingBranch = branchLabel;
+
     [5, 6].forEach(epNum => {
-      const ep = story.chapters[epNum - 1];
-      if (!ep) return;
-      const updatedPovs = {
-        narrator: this.createNarratorText(epNum, place, obj, anomaly, activeTwist),
-        ek: this.createCharacterText('ek', epNum, place, obj, anomaly, activeTwist),
-        man: this.createCharacterText('man', epNum, place, obj, anomaly, activeTwist),
-        kong: this.createCharacterText('kong', epNum, place, obj, anomaly, activeTwist)
+      const idx = epNum - 1;
+      const newPovs = {
+        narrator: this.createNarratorText(epNum, story.place, story.obj, story.anomaly, resolvedTwist, branchIndex),
+        ek: this.createCharacterText('ek', epNum, story.place, story.obj, story.anomaly, resolvedTwist, branchIndex),
+        man: this.createCharacterText('man', epNum, story.place, story.obj, story.anomaly, resolvedTwist, branchIndex),
+        kong: this.createCharacterText('kong', epNum, story.place, story.obj, story.anomaly, resolvedTwist, branchIndex)
       };
-      ep.views = updatedPovs;
-      ep.povs = updatedPovs;
+      story.episodes[idx].views = newPovs;
+      story.episodes[idx].povs = newPovs;
+      story.episodes[idx].elements[3] = resolvedTwist;
     });
   },
 
-  createNarratorText(ep, place, obj, anomaly, twist) {
+  createNarratorText(ep, place, obj, anomaly, twist, branchIndex = 'default') {
+    const branchTag = branchIndex !== 'default' ? ' [ปลดล็อกฉากจบตามผลโหวต]' : '';
     const scripts = [
       [
         `ความเงียบงันเข้าปกคลุม${place} ทันทีที่เข็มนาฬิกาชี้บอกเวลาสามทุ่มครึ่ง บรรยากาศรอบตัวเย็นยะเยือกผิดปกติราวกับถูกตัดขาดจากโลกภายนอก`,
@@ -207,13 +222,13 @@ const StoryBlueprint = {
         `ดูเหมือนว่าเวลาของทุกคนกำลังจะหมดลง และคำตอบสุดท้ายกำลังรออยู่หลังประตูบานนั้น`
       ],
       [
-        `ความจริงที่ถูกปิดบังมานานถูกเปิดเผยออกในวินาทีวิกฤต เมื่อเส้นทางของ คุณเอก และ หมวดก้อง กลับมาบรรจบกันอีกครั้ง`,
+        `ความจริงที่ถูกปิดบังมานานถูกเปิดเผยออกในวินาทีวิกฤต เมื่อเส้นทางของ คุณเอก และ หมวดก้อง กลับมาบรรจบกันอีกครั้ง${branchTag}`,
         `เบื้องหลังเหตุการณ์${anomaly} ทั้งหมดใน${place} ได้รับการคลี่คลายลงอย่างชัดเจน`,
-        `ความจริงก็คือ ${twist} ซึ่งเชื่อมโยงเข้ากับ${obj} ที่เป็นจุดเริ่มต้นของเรื่องราวทั้งหมด`,
-        `ลุงมั่น ปรากฏตัวขึ้นอีกครั้งในวินาทีสุดท้าย เพื่อยืนยันหลักฐานชิ้นสำคัญที่จะปิดฉากคดีนี้ลงอย่างสมบูรณ์`
+        `ความจริงก็คือ ${twist}`,
+        `ลุงมั่น ปรากฏตัวขึ้นอีกครั้งในวินาทีสุดท้าย ท่ามกลางหลักฐานชิ้นสำคัญที่จะปิดฉากคดีนี้ลงอย่างสมบูรณ์`
       ],
       [
-        `แสงแรกของเช้าวันใหม่สาดส่องเข้ามาใน${place} ขับไล่ความมืดมิดและความหวาดกลัวของค่ำคืนที่ผ่านมาให้จางหายไป`,
+        `แสงแรกของเช้าวันใหม่สาดส่องเข้ามาใน${place} ขับไล่ความมืดมิดและความหวาดกลัวของค่ำคืนที่ผ่านมาให้จางหายไป${branchTag}`,
         `บทสรุปของเรื่องราวทั้งหมดทิ้งไว้ซึ่งบทเรียนสำคัญ ว่าทุกการกระทำและความลับย่อมมีร่องรอยให้ติดตามเสมอ`,
         `คุณเอก และ หมวดก้อง เดินออกมาจากสถานที่แห่งนั้นพร้อมกับความเข้าใจในความจริงที่ว่า ${twist}`,
         `เรื่องราวจบลงเพียงเท่านี้... แต่คำถามยังคงค้างคาอยู่ในใจของผู้ฟังว่า หากคุณอยู่ในเหตุการณ์คืนนั้น คุณจะตัดสินใจอย่างไร`
@@ -222,7 +237,7 @@ const StoryBlueprint = {
     return scripts[ep - 1];
   },
 
-  createCharacterText(charId, ep, place, obj, anomaly, twist) {
+  createCharacterText(charId, ep, place, obj, anomaly, twist, branchIndex = 'default') {
     const roleIntro = {
       ek: `ในฐานะผู้มาเยือนที่ก้าวเข้ามาใน${place} ผมรู้สึกได้ทันทีว่าที่นี่ไม่ต้อนรับคนแปลกหน้า`,
       man: `ผมเฝ้าดูแล${place} แห่งนี้มานาน รู้ดีว่ากฎข้อห้ามของที่นี่คืออะไร และทำไมถึงไม่ควรยุ่งกับ${obj}`,
@@ -237,11 +252,24 @@ const StoryBlueprint = {
       ];
     }
 
+    let finalLine = `ผมต้องรีบหาคำตอบให้ได้ก่อนที่เหตุการณ์จะบานปลายไปมากกว่านี้`;
+    if (ep >= 5) {
+      if (branchIndex === 0 && charId === 'man') {
+        finalLine = `ในที่สุดแผนการซ่อนเร้นของผมก็ถูกเปิดโปง... ใช่แล้ว ${twist}`;
+      } else if (branchIndex === 1) {
+        finalLine = `ไม่มีใครหนีกฎเกณฑ์ลี้ลับนี้พ้น... สุดท้ายผมก็ต้องยอมรับความจริงว่า ${twist}`;
+      } else if (branchIndex === 2 && (charId === 'ek' || charId === 'kong')) {
+        finalLine = `ทุกอย่างเป็นไปตามที่เราสองคนวางหมากไว้ตั้งแต่ต้น... ${twist}`;
+      } else {
+        finalLine = `ในที่สุดผมก็ได้รู้ความจริงทั้งหมดว่า ${twist}`;
+      }
+    }
+
     return [
       roleIntro[charId],
       `ในบทที่ ${ep} นี้ ผมสังเกตเห็นความผิดปกติของ${obj} อย่างชัดเจน และเริ่มจับตาดูท่าทีของคนอื่นในเหตุการณ์`,
       `เมื่อเกิดเหตุการณ์${anomaly} ขึ้น ผมจึงตัดสินใจเคลื่อนไหวตามสัญชาตญาณของตัวเอง เพื่อค้นหาความจริงเบื้องหลัง${place}`,
-      ep >= 5 ? `ในที่สุดผมก็ได้รู้ความจริงทั้งหมดว่า ${twist}` : `ผมต้องรีบหาคำตอบให้ได้ก่อนที่เหตุการณ์จะบานปลายไปมากกว่านี้`
+      finalLine
     ];
   }
 };

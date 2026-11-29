@@ -4,6 +4,7 @@
  */
 const PlayerUI = (() => {
     let uiMode = 'stream'; // 'stream' | 'detective'
+    let selectedVoteIndex = null;
     let isSpeaking = false;
     let isAmbientOn = false;
     let autoNext = true;
@@ -62,18 +63,19 @@ const PlayerUI = (() => {
     }
 
     function loadStory(genreKey, isFlagship) {
+        selectedVoteIndex = null;
         const story = WorldState.initNewStory(genreKey, isFlagship);
         WorldState.setMode(uiMode);
         document.documentElement.style.setProperty('--accent', story.accent);
         document.documentElement.style.setProperty('--accent-glow', story.accent + '40');
+        const feedEl = document.getElementById('debateFeed');
+        if (feedEl) feedEl.textContent = '';
         if (typeof AnalyticsEngine !== 'undefined') {
             AnalyticsEngine.trackEvent('genre_select', {
                 genre: genreKey,
                 elements: getActiveElements()
             });
         }
-        const feedEl = document.getElementById('debateFeed');
-        if (feedEl) feedEl.textContent = '';
         renderCurrentState();
     }
 
@@ -111,7 +113,9 @@ const PlayerUI = (() => {
         const contentEl = document.getElementById('storyContent');
         contentEl.innerHTML = povText.map((p, idx) => {
             const highlighted = p.replace(/(คุณเอก|ลุงมั่น|หมวดก้อง)/g, '<span class="char-tag">$1</span>');
-            return `<p class="story-para" id="para-${idx}">${highlighted}</p>`;
+            const isEndingChanged = (state.chapterIndex >= 4 && uiMode === 'detective' && state.story.activeEndingBranch !== 'เส้นเรื่องมาตรฐาน');
+            const extraStyle = (isEndingChanged && idx >= 2) ? ' style="border-left: 3px solid var(--accent); padding-left: 10px; background: rgba(255,255,255,0.04); border-radius: 4px;"' : '';
+            return `<p class="story-para" id="para-${idx}"${extraStyle}>${highlighted}</p>`;
         }).join('');
 
         renderPovButtons(ch);
@@ -178,34 +182,60 @@ const PlayerUI = (() => {
         const optEl = document.getElementById('debateOptions');
         if (!optEl) return;
         const options = state.story.debateOptions || ['ลุงมั่นซ่อนความลับไว้', 'เป็นอาถรรพ์เหนือธรรมชาติ', 'คุณเอกคือคนจุดชนวนเรื่อง'];
-        optEl.innerHTML = options.map((opt) => {
-            const isVoted = state.selectedEndingTheory === opt ? 'voted' : '';
-            return `<button class="vote-chip ${isVoted}" onclick="PlayerUI.voteTheory(this, '${opt.replace(/'/g, "\'")}')">🗳️ ${opt}</button>`;
+        optEl.innerHTML = options.map((opt, idx) => {
+            const votedCls = (selectedVoteIndex === idx) ? ' voted' : '';
+            return `<button class="vote-chip${votedCls}" onclick="PlayerUI.voteTheory(this, ${idx})">🗳️ ${opt}</button>`;
         }).join('');
     }
 
-    function voteTheory(btn, theory) {
-        if (uiMode !== 'detective') return;
-        document.querySelectorAll('.vote-chip').forEach(b => b.classList.remove('voted'));
-        btn.classList.add('voted');
-        WorldState.recordVote(theory);
+    function voteTheory(btn, optionIndex) {
+        const state = WorldState.getState();
+        const options = state.story.debateOptions || [];
+        const theory = options[optionIndex] || '';
+
+        selectedVoteIndex = optionIndex;
+        WorldState.setMode(uiMode);
+        WorldState.recordVote(theory, optionIndex);
+
         if (typeof AnalyticsEngine !== 'undefined') {
-            AnalyticsEngine.trackVote(theory, WorldState.getState().genre, getActiveElements());
+            AnalyticsEngine.trackVote(theory, state.genre, getActiveElements());
         }
-        document.getElementById('debateFeed').textContent = `✓ ล็อกเส้นทางฉากจบตามทฤษฎี "${theory}" แล้ว (มีผลในบทที่ 5–6 เฉพาะโหมดเจาะลึก)`;
+
+        const feedEl = document.getElementById('debateFeed');
+        if (feedEl) {
+            if (uiMode === 'detective') {
+                feedEl.textContent = `🔮 [โหมดเจาะลึก] ปลดล็อกฉากจบ "${state.story.activeEndingBranch}" เรียบร้อยแล้ว! (บทที่ 5-6 อัปเดตแล้ว)`;
+            } else {
+                feedEl.textContent = `✓ บันทึกผลโหวต "${theory}" เข้าสู่ระบบคำนวณน้ำหนัก AI แล้ว`;
+            }
+        }
+
         renderCurrentState();
     }
 
     function submitDebate() {
-        if (uiMode !== 'detective') return;
         const input = document.getElementById('debateInput');
         const val = input.value.trim();
         if (!val) return;
-        WorldState.recordVote(val);
+
+        const state = WorldState.getState();
+        selectedVoteIndex = 'custom';
+        WorldState.setMode(uiMode);
+        WorldState.recordVote(val, 'custom', val);
+
         if (typeof AnalyticsEngine !== 'undefined') {
-            AnalyticsEngine.trackComment(val, WorldState.getState().genre, getActiveElements());
+            AnalyticsEngine.trackComment(val, state.genre, getActiveElements());
         }
-        document.getElementById('debateFeed').textContent = `💬 อัปเดตฉากจบตามข้อสันนิษฐาน: "${val}" (มีผลในบทที่ 5–6)`;
+
+        const feedEl = document.getElementById('debateFeed');
+        if (feedEl) {
+            if (uiMode === 'detective') {
+                feedEl.textContent = `🔮 [โหมดเจาะลึก] ปลดล็อกฉากจบลับจากข้อสันนิษฐาน "${val}" แล้ว! (บทที่ 5-6 อัปเดตแล้ว)`;
+            } else {
+                feedEl.textContent = `💬 ความเห็นล่าสุด: "${val}" (ส่งเข้าห้องวิจัยแล้ว)`;
+            }
+        }
+
         input.value = '';
         renderCurrentState();
     }
@@ -230,19 +260,18 @@ const PlayerUI = (() => {
     function showSummaryModal() {
         stopSpeech();
         const stats = WorldState.getDiscoveryStats();
-        const state = WorldState.getState();
-        const endingNote = (state.mode === 'detective' && state.selectedEndingTheory)
-            ? ` (ปลดล็อกฉากจบสาย: "${state.selectedEndingTheory}")`
+        const branchNote = (uiMode === 'detective' && stats.endingBranch !== 'เส้นเรื่องมาตรฐาน')
+            ? ` (ปลดล็อกฉากจบ: ${stats.endingBranch})`
             : '';
         document.getElementById('summaryText').textContent =
-            `คุณไขความลับและสำรวจมุมมองตัวละครไปได้ ${stats.percentage}% ของเหตุการณ์ทั้งหมด${endingNote} ข้อมูลการฟังถูกส่งไปปรับค่าน้ำหนักเรื่องเล่าในอนาคตเรียบร้อยแล้ว`;
+            `คุณไขความลับและสำรวจมุมมองตัวละครไปได้ ${stats.percentage}% ของเหตุการณ์ทั้งหมด${branchNote} ข้อมูลการฟังถูกส่งไปปรับค่าน้ำหนักเรื่องเล่าในอนาคตเรียบร้อยแล้ว`;
         document.getElementById('summaryModal').style.display = 'flex';
     }
 
     function copyShareCard() {
         const state = WorldState.getState();
         const stats = WorldState.getDiscoveryStats();
-        const shareMsg = `🕵️ ฉันเพิ่งสืบคดี "${state.story.title}" บน BobStory จบ 6 บท (ไขความลับได้ ${stats.percentage}%) ลองเข้ามาเทียบมุมมองตัวละครดูสิ!`;
+        const shareMsg = `🕵️ ฉันเพิ่งสืบคดี "${state.story.title}" บน BobStory จบ 6 บท (ไขความลับได้ ${stats.percentage}% | ${stats.endingBranch}) ลองเข้ามาเทียบมุมมองตัวละครดูสิ!`;
         navigator.clipboard.writeText(shareMsg);
         alert('คัดลอกข้อความสรุปทฤษฎีเรียบร้อย! นำไปวางแชร์ในโซเชียลได้เลย');
     }
