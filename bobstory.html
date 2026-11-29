@@ -561,66 +561,70 @@ const PlayerUI = (() => {
       playSpeechChunks(ch.povs[state.activePov] || ch.povs.narrator);
     }
   }
-    let currentUtter = null; // เก็บตัวแปรไว้ป้องกันเบราว์เซอร์ตัดเสียงกลางคัน
+  
+      let speechUtterances = []; // เก็บคิวเสียงทั้งหมดไว้ไม่ให้เบราว์เซอร์ลบทิ้งกลางคัน
 
   function playSpeechChunks(paragraphs) {
     if (!('speechSynthesis' in window)) return;
     window.speechSynthesis.cancel();
     clearTimeout(speechTimer);
-    let idx = 0;
+    speechUtterances = [];
+
     const charInfo = CastManager.getCharacterById(WorldState.getState().activePov);
+    const rate = charInfo ? charInfo.voiceRate : 0.96;
+    const pitch = charInfo ? charInfo.voicePitch : 1.0;
 
-    function speakNext() {
-      if (!isSpeaking) return;
+    // 1. สร้างคิวเสียงของทุกย่อหน้าในบทนี้เตรียมไว้ล่วงหน้า
+    paragraphs.forEach((text, idx) => {
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = 'th-TH';
+      utter.rate = rate;
+      utter.pitch = pitch;
 
-      // เมื่ออ่านครบทุกย่อหน้าในบทแล้ว
-      if (idx >= paragraphs.length) {
-        document.querySelectorAll('.story-para').forEach(el => el.classList.remove('reading'));
-        if (autoNext) {
-          speechTimer = setTimeout(() => {
-            if (isSpeaking) nextChapter();
-          }, 2200); // หน่วงเวลา 2.2 วินาทีหลังอ่านจบจริงค่อยเปลี่ยนบท
-        } else {
-          stopSpeech();
-        }
-        return;
-      }
-
-      document.querySelectorAll('.story-para').forEach(el => el.classList.remove('reading'));
-      const activeEl = document.getElementById(`para-${idx}`);
-      if (activeEl) {
-        activeEl.classList.add('reading');
-        activeEl.scrollIntoView({ behavior: 'smooth', block: 'center' }); // เลื่อนจอตามย่อหน้าที่กำลังอ่าน
-      }
-
-      currentUtter = new SpeechSynthesisUtterance(paragraphs[idx]);
-      currentUtter.lang = 'th-TH';
-      currentUtter.rate = charInfo ? charInfo.voiceRate : 0.96;
-      currentUtter.pitch = charInfo ? charInfo.voicePitch : 1.0;
-
-      currentUtter.onend = () => {
+      // ไฮไลต์ย่อหน้าที่กำลังอ่านอยู่
+      utter.onstart = () => {
         if (!isSpeaking) return;
-        idx++;
-        speechTimer = setTimeout(speakNext, 450); // เว้นจังหวะหายใจ 0.45 วินาทีระหว่างย่อหน้า
+        document.querySelectorAll('.story-para').forEach(el => el.classList.remove('reading'));
+        const activeEl = document.getElementById(`para-${idx}`);
+        if (activeEl) {
+          activeEl.classList.add('reading');
+          activeEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
       };
 
-      currentUtter.onerror = (e) => {
-        if (e.error === 'interrupted' || e.error === 'canceled') return;
-        idx++;
-        speakNext();
-      };
+      // 2. ทำงานเฉพาะเมื่อ "ย่อหน้าสุดท้ายของบท" อ่านจบลงจริงๆ เท่านั้น
+      if (idx === paragraphs.length - 1) {
+        utter.onend = () => {
+          if (!isSpeaking) return;
+          document.querySelectorAll('.story-para').forEach(el => el.classList.remove('reading'));
+          
+          if (autoNext) {
+            // รอ 2 วินาทีหลังเสียงจบสนิท ค่อยเปลี่ยนไปบทถัดไป
+            speechTimer = setTimeout(() => {
+              if (isSpeaking && !window.speechSynthesis.speaking) {
+                nextChapter();
+              }
+            }, 2000);
+          } else {
+            stopSpeech();
+          }
+        };
+      }
 
-      window.speechSynthesis.speak(currentUtter);
-    }
+      speechUtterances.push(utter);
+    });
 
-    // หน่วงเวลาเล็กน้อยหลังสั่ง cancel() เพื่อให้เบราว์เซอร์เคลียร์เสียงเก่าเสร็จก่อน
-    speechTimer = setTimeout(speakNext, 120);
+    // 3. ส่งเข้าคิวอ่านของเบราว์เซอร์รวดเดียว (เบราว์เซอร์จะอ่านเรียงทีละข้อจนหมดคิวเอง)
+    speechTimer = setTimeout(() => {
+      if (!isSpeaking) return;
+      speechUtterances.forEach(u => window.speechSynthesis.speak(u));
+    }, 150);
   }
 
   function stopSpeech() {
     isSpeaking = false;
     clearTimeout(speechTimer);
-    currentUtter = null;
+    speechUtterances = [];
     if ('speechSynthesis' in window) window.speechSynthesis.cancel();
     document.querySelectorAll('.story-para').forEach(el => el.classList.remove('reading'));
     const btn = document.getElementById('btnSpeak');
@@ -629,7 +633,7 @@ const PlayerUI = (() => {
       btn.textContent = '🔊 ฟังเสียงเล่า';
     }
   }
-  
+ 
   function toggleAmbient() {
     const btn = document.getElementById('btnAmbient');
     if (!isAmbientOn) {
