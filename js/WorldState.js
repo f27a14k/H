@@ -1,5 +1,5 @@
 const WorldState = {
-  mode: 'streaming',
+  mode: 'stream',
   genreId: 'horror',
   isFlagship: false,
   episode: 1,
@@ -29,11 +29,16 @@ const WorldState = {
 
   getState() {
     return {
+      mode: this.mode,
       genre: this.genreId,
       chapterIndex: this.episode - 1,
       activePov: this.activePOV,
       story: this.storyData
     };
+  },
+
+  setMode(mode) {
+    this.mode = mode;
   },
 
   setChapter(idx) {
@@ -47,6 +52,10 @@ const WorldState = {
   recordPOVVisit(povId) {
     this.activePOV = povId;
     this.visitedPOVs.add(povId);
+  },
+
+  recordVote(theory) {
+    this.votedTheories[this.episode] = theory;
   },
 
   getDiscoveryStats() {
