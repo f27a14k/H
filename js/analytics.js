@@ -1,9 +1,3 @@
-/**
- * analytics.js - AI Weight Engine & Behavior Telemetry (Version 10)
- * ทำหน้าที่เก็บข้อมูลการใช้งานจริง โหวตทฤษฎี และข้อความถกเถียง เพื่อคำนวณเป็น "ค่าน้ำหนัก"
- * ส่งกลับไปบีบอัดและคัดกรองความน่าจะเป็น 10,000 รูปแบบใน storyBlueprint.js
- */
-
 window.BobAnalytics = (function() {
     const STORAGE_KEY = 'bobstory_v10_weights_data';
 
@@ -79,7 +73,6 @@ window.BobAnalytics = (function() {
         }
     }
 
-    // บันทึกการเริ่มต้นฟังเรื่องใหม่
     function trackSessionStart(genre, elements) {
         state.totalSessions += 1;
         if (state.genreCounts[genre] !== undefined) {
@@ -94,12 +87,10 @@ window.BobAnalytics = (function() {
         saveData();
     }
 
-    // บันทึกความคืบหน้ารายบท (Retention Funnel)
     function trackEpisode(epNumber, currentElements) {
         if (state.episodeFunnel[epNumber] !== undefined) {
             state.episodeFunnel[epNumber] += 1;
         }
-        // ยิ่งฟังลึกถึงบท 5-6 ยิ่งเพิ่มน้ำหนักให้องค์ประกอบของเรื่องนั้นสูงขึ้น
         if (epNumber >= 4 && currentElements) {
             incrementWeight('places', currentElements.place, 2);
             incrementWeight('objects', currentElements.object, 2);
@@ -108,7 +99,6 @@ window.BobAnalytics = (function() {
         saveData();
     }
 
-    // บันทึกการสลับมุมมองตัวละคร
     function trackCharacterSwitch(charId) {
         if (state.characterFocus[charId] !== undefined) {
             state.characterFocus[charId] += 1;
@@ -116,7 +106,6 @@ window.BobAnalytics = (function() {
         }
     }
 
-    // บันทึกการสลับโหมด (Streaming vs Detective)
     function trackModeSwitch(mode) {
         if (state.modeUsage[mode] !== undefined) {
             state.modeUsage[mode] += 1;
@@ -124,7 +113,6 @@ window.BobAnalytics = (function() {
         }
     }
 
-    // บันทึกการโหวตหรือพิมพ์ถกเถียงทฤษฎีในโหมดเจาะลึก
     function submitDebate(genre, theory, comment, activeElements) {
         const now = new Date();
         const timeStr = now.getHours().toString().padStart(2, '0') + ':' + now.getMinutes().toString().padStart(2, '0') + ' น.';
@@ -142,7 +130,6 @@ window.BobAnalytics = (function() {
             state.debates.pop();
         }
 
-        // เพิ่มน้ำหนักให้แนวเรื่องและองค์ประกอบที่เกิดการถกเถียงสูง (High Engagement Signal)
         if (state.genreCounts[genre] !== undefined) {
             state.genreCounts[genre] += 5;
         }
@@ -155,7 +142,6 @@ window.BobAnalytics = (function() {
         return state.debates;
     }
 
-    // กดโหวตเห็นด้วยกับทฤษฎีของคนอื่น
     function upvoteDebate(debateId) {
         const item = state.debates.find(d => d.id === debateId);
         if (item) {
@@ -171,18 +157,16 @@ window.BobAnalytics = (function() {
     function incrementWeight(category, key, amount) {
         if (!key) return;
         if (!state.elementWeights[category][key]) {
-            state.elementWeights[category][key] = 10; // ค่าเริ่มต้น
+            state.elementWeights[category][key] = 10;
         }
         state.elementWeights[category][key] += amount;
     }
 
-    // ดึงค่าน้ำหนักไปใช้คัดกรอง 10,000 รูปแบบ (Weighted Selection)
     function getWeight(category, key) {
         if (!key || !state.elementWeights[category]) return 10;
         return state.elementWeights[category][key] || 10;
     }
 
-    // จำลองข้อมูลผู้ฟัง 150 คนเพื่อทดสอบกราฟวิจัยและระบบน้ำหนัก
     function simulateCrowdData() {
         state.totalSessions += 150;
         state.genreCounts.mystery += 65;
@@ -241,3 +225,22 @@ window.BobAnalytics = (function() {
         getReport
     };
 })();
+
+window.AnalyticsEngine = {
+    getWeights() {
+        const rep = window.BobAnalytics.getReport();
+        return { elements: Object.assign({}, rep.elementWeights.places, rep.elementWeights.objects, rep.elementWeights.anomalies, rep.elementWeights.twists) };
+    },
+    trackEvent(type, data) {
+        if (type === 'genre_select') window.BobAnalytics.trackSessionStart(data.genre);
+        if (type === 'chapter_complete' || type === 'timeline_jump') window.BobAnalytics.trackEpisode(data.chapter);
+        if (type === 'pov_switch') window.BobAnalytics.trackCharacterSwitch(data.pov === 'man' ? 'lungman' : data.pov);
+        if (type === 'mode_switch') window.BobAnalytics.trackModeSwitch(data.mode === 'stream' ? 'streaming' : data.mode);
+    },
+    trackVote(theory, genre) {
+        window.BobAnalytics.submitDebate(genre, theory, '');
+    },
+    trackComment(comment, genre) {
+        window.BobAnalytics.submitDebate(genre, 'ความเห็นจากผู้ฟัง', comment);
+    }
+};
