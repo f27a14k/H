@@ -3,179 +3,628 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>BobStory Studio | แพลตฟอร์มเรื่องเล่าสืบสวนหลายมุมมอง</title>
+    <title>BobStory Studio | แพลตฟอร์มเรื่องเล่าสืบสวน 2 โหมด</title>
     <style>
         :root {
-            --bg-dark: #0f1115;
-            --card-bg: #181b22;
-            --text-main: #f1f5f9;
+            --bg-dark: #09090b;
+            --bg-card: #121217;
+            --bg-elevated: #1c1c24;
+            --text-main: #f8fafc;
             --text-muted: #94a3b8;
-            --accent: #ef4444;
-            --border-color: #2d3340;
+            --accent: #e11d48;
+            --accent-glow: rgba(225, 29, 72, 0.25);
+            --border: rgba(255, 255, 255, 0.1);
         }
-        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Sarabun', -apple-system, BlinkMacSystemFont, sans-serif; }
-        body { background-color: var(--bg-dark); color: var(--text-main); line-height: 1.6; padding-bottom: 100px; }
-        .container { max-width: 720px; margin: 0 auto; padding: 16px; }
-        
-        /* Header & Mode Switch */
-        header { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--border-color); margin-bottom: 20px; }
-        .brand { font-size: 1.3rem; font-weight: 800; letter-spacing: 0.5px; display: flex; align-items: center; gap: 8px; }
-        .mode-toggle { display: flex; background: var(--card-bg); border-radius: 20px; padding: 4px; border: 1px solid var(--border-color); }
-        .mode-btn { background: transparent; border: none; color: var(--text-muted); padding: 6px 14px; border-radius: 16px; font-size: 0.85rem; cursor: pointer; font-weight: 600; transition: 0.2s; }
-        .mode-btn.active { background: var(--accent); color: #fff; }
 
-        /* Lobby & Genres */
-        .flagship-banner { background: linear-gradient(135deg, #1e222d 0%, #2a181d 100%); border: 1px solid var(--accent); border-radius: 16px; padding: 20px; margin-bottom: 24px; cursor: pointer; transition: transform 0.2s; }
-        .flagship-banner:hover { transform: translateY(-2px); }
-        .badge { display: inline-block; background: var(--accent); color: #fff; font-size: 0.75rem; padding: 2px 10px; border-radius: 12px; font-weight: 700; margin-bottom: 8px; }
-        .genre-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
-        .genre-card { background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 14px; padding: 16px; cursor: pointer; transition: 0.2s; }
-        .genre-card:hover { border-color: var(--accent); }
-        .genre-icon { font-size: 1.8rem; margin-bottom: 6px; }
-        .genre-title { font-weight: 700; font-size: 1rem; margin-bottom: 4px; }
-        .genre-desc { font-size: 0.8rem; color: var(--text-muted); }
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
 
-        /* Player Area */
-        .hidden { display: none !important; }
-        .top-controls { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
-        .btn-outline { background: transparent; border: 1px solid var(--border-color); color: var(--text-main); padding: 6px 12px; border-radius: 10px; cursor: pointer; font-size: 0.85rem; }
-        .progress-bar { height: 6px; background: var(--border-color); border-radius: 4px; overflow: hidden; margin-bottom: 16px; }
-        .progress-fill { height: 100%; background: var(--accent); width: 16%; transition: width 0.3s; }
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            line-height: 1.6;
+            min-height: 100vh;
+            padding-bottom: 60px;
+        }
 
-        /* Timeline Board (Detective Mode) */
-        .detective-panel { background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 14px; padding: 14px; margin-bottom: 16px; }
-        .timeline-nodes { display: flex; justify-content: space-between; margin: 12px 0; position: relative; }
-        .node-btn { width: 36px; height: 36px; border-radius: 50%; background: var(--bg-dark); border: 2px solid var(--border-color); color: var(--text-main); font-weight: 700; cursor: pointer; z-index: 2; }
-        .node-btn.active { border-color: var(--accent); background: var(--accent); color: #fff; }
+        .container {
+            max-width: 760px;
+            margin: 0 auto;
+            padding: 16px;
+        }
 
-        /* Story Card */
-        .story-card { background: var(--card-bg); border-radius: 16px; padding: 20px; border: 1px solid var(--border-color); margin-bottom: 16px; }
-        .chapter-meta { font-size: 0.85rem; color: var(--accent); font-weight: 700; margin-bottom: 6px; }
-        .story-text { font-size: 1.08rem; line-height: 1.85; color: #e2e8f0; white-space: pre-line; }
+        /* Header */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 20px;
+        }
 
-        /* POV Switcher */
-        .pov-bar { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 16px; }
-        .pov-btn { background: var(--card-bg); border: 1px solid var(--border-color); color: var(--text-main); padding: 8px 14px; border-radius: 20px; font-size: 0.85rem; cursor: pointer; white-space: nowrap; }
-        .pov-btn.active { background: var(--accent); border-color: var(--accent); font-weight: 700; }
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.25rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
 
-        /* Debate Area (Detective Mode) */
-        .debate-box { background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 14px; padding: 16px; margin-top: 16px; }
-        .debate-input-row { display: flex; gap: 8px; margin-top: 10px; }
-        .debate-input { flex: 1; background: var(--bg-dark); border: 1px solid var(--border-color); color: #fff; padding: 10px; border-radius: 10px; }
-        .btn-primary { background: var(--accent); color: #fff; border: none; padding: 10px 18px; border-radius: 10px; font-weight: 700; cursor: pointer; }
-
-        /* Sponsor Standby Slot (ซ่อนไว้จนกว่าจะเปิดระบบออนไลน์) */
-        #sponsor-slot-container {
-            background: linear-gradient(90deg, #1e2430, #161a22);
-            border: 1px dashed #475569;
-            border-radius: 12px;
-            padding: 14px;
-            margin: 14px 0;
+        .btn-menu {
+            background: var(--bg-elevated);
+            color: var(--text-main);
+            border: 1px solid var(--border);
+            padding: 8px 14px;
+            border-radius: 8px;
+            cursor: pointer;
             font-size: 0.9rem;
+            transition: 0.2s;
+        }
+
+        .btn-menu:hover {
+            border-color: var(--accent);
+        }
+
+        /* Mode Switcher */
+        .mode-switcher {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            background: var(--bg-card);
+            padding: 6px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            margin-bottom: 20px;
+        }
+
+        .mode-btn {
+            background: transparent;
+            color: var(--text-muted);
+            border: none;
+            padding: 10px;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .mode-btn.active {
+            background: var(--accent);
+            color: #fff;
+            box-shadow: 0 4px 12px var(--accent-glow);
+        }
+
+        /* Genre Lobby Overlay */
+        #genreLobby {
+            display: none;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 24px;
+            margin-bottom: 24px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.6);
+        }
+
+        .lobby-header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .lobby-header h2 {
+            font-size: 1.4rem;
+            margin-bottom: 6px;
+        }
+
+        .lobby-header p {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        .flagship-card {
+            background: linear-gradient(135deg, rgba(225,29,72,0.15), rgba(18,18,23,0.9));
+            border: 1px solid var(--accent);
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 20px;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .flagship-card:hover {
+            transform: translateY(-2px);
+        }
+
+        .flagship-tag {
+            display: inline-block;
+            background: var(--accent);
+            color: #fff;
+            font-size: 0.75rem;
+            font-weight: 700;
+            padding: 2px 8px;
+            border-radius: 4px;
+            margin-bottom: 6px;
+        }
+
+        .genre-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 12px;
+        }
+
+        .genre-card {
+            background: var(--bg-elevated);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 16px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .genre-card:hover {
+            border-color: var(--accent);
+            background: #22222c;
+        }
+
+        .genre-icon {
+            font-size: 1.8rem;
+            margin-bottom: 8px;
+        }
+
+        .genre-title {
+            font-weight: 700;
+            font-size: 1rem;
+            margin-bottom: 4px;
+        }
+
+        .genre-desc {
+            font-size: 0.82rem;
+            color: var(--text-muted);
+        }
+
+        /* Canvas & Player Card */
+        .player-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+
+        .canvas-wrap {
+            width: 100%;
+            height: 170px;
+            background: #000;
+            position: relative;
+        }
+
+        #sceneCanvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        .player-body {
+            padding: 20px;
+        }
+
+        .meta-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            font-size: 0.85rem;
+        }
+
+        .badge {
+            background: var(--bg-elevated);
+            border: 1px solid var(--border);
+            padding: 4px 10px;
+            border-radius: 20px;
+            color: var(--accent);
+            font-weight: 600;
+        }
+
+        #storyTitle {
+            font-size: 1.25rem;
+            margin-bottom: 16px;
+            color: #fff;
+        }
+
+        /* Sponsor Slot */
+        #sponsor-slot-container {
+            background: rgba(255, 255, 255, 0.04);
+            border-left: 3px solid var(--accent);
+            padding: 12px 14px;
+            border-radius: 8px;
+            margin-bottom: 16px;
+            font-size: 0.88rem;
             color: #cbd5e1;
         }
 
-        /* Floating Audio Bar */
-        .bottom-bar { position: fixed; bottom: 0; left: 0; right: 0; background: rgba(15, 17, 21, 0.95); backdrop-filter: blur(10px); border-top: 1px solid var(--border-color); padding: 12px 16px; z-index: 50; }
-        .bottom-inner { max-width: 720px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+        #sponsor-slot-container.hidden {
+            display: none;
+        }
+
+        /* POV Switcher */
+        .pov-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 18px;
+            padding-bottom: 14px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .pov-btn {
+            background: var(--bg-elevated);
+            color: var(--text-muted);
+            border: 1px solid var(--border);
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .pov-btn.active {
+            background: var(--accent);
+            color: #fff;
+            border-color: var(--accent);
+        }
+
+        /* Story Content */
+        .story-content {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            margin-bottom: 24px;
+            font-size: 1.02rem;
+            color: #e2e8f0;
+        }
+
+        .story-para {
+            padding: 8px 12px;
+            border-radius: 8px;
+            transition: background 0.3s;
+        }
+
+        .story-para.reading {
+            background: rgba(255, 255, 255, 0.06);
+            border-left: 3px solid var(--accent);
+        }
+
+        .char-tag {
+            color: var(--accent);
+            font-weight: 600;
+        }
+
+        /* Audio & Playback Controls */
+        .controls-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: space-between;
+            align-items: center;
+            padding-top: 16px;
+            border-top: 1px solid var(--border);
+        }
+
+        .audio-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .ctrl-btn {
+            background: var(--bg-elevated);
+            color: var(--text-main);
+            border: 1px solid var(--border);
+            padding: 8px 14px;
+            border-radius: 8px;
+            font-size: 0.88rem;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .ctrl-btn.active {
+            border-color: var(--accent);
+            color: var(--accent);
+            background: rgba(225, 29, 72, 0.1);
+        }
+
+        .btn-next {
+            background: var(--accent);
+            color: #fff;
+            border: none;
+            padding: 10px 18px;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 0.92rem;
+            cursor: pointer;
+        }
+
+        /* Detective & Debate Panel */
+        #detectivePanel {
+            display: none;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        #detectivePanel.visible {
+            display: block;
+        }
+
+        .section-title {
+            font-size: 1rem;
+            font-weight: 700;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .timeline-track {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: relative;
+            margin: 16px 0;
+            padding: 0 10px;
+        }
+
+        .timeline-track::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 20px;
+            right: 20px;
+            height: 2px;
+            background: var(--border);
+            z-index: 0;
+        }
+
+        .t-node {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            background: var(--bg-elevated);
+            border: 2px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.85rem;
+            font-weight: 700;
+            cursor: pointer;
+            position: relative;
+            z-index: 1;
+        }
+
+        .t-node.visited {
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+
+        .t-node.active {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: #fff;
+            transform: scale(1.12);
+        }
+
+        .cast-status {
+            background: var(--bg-elevated);
+            padding: 10px 14px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            color: #cbd5e1;
+            margin-bottom: 20px;
+        }
+
+        .vote-options {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 14px;
+        }
+
+        .vote-chip {
+            text-align: left;
+            background: var(--bg-elevated);
+            color: var(--text-main);
+            border: 1px solid var(--border);
+            padding: 10px 14px;
+            border-radius: 8px;
+            font-size: 0.88rem;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .vote-chip:hover, .vote-chip.voted {
+            border-color: var(--accent);
+            background: rgba(225, 29, 72, 0.12);
+        }
+
+        .debate-input-row {
+            display: flex;
+            gap: 8px;
+        }
+
+        .debate-input-row input {
+            flex: 1;
+            background: var(--bg-elevated);
+            border: 1px solid var(--border);
+            color: #fff;
+            padding: 10px 12px;
+            border-radius: 8px;
+            font-size: 0.9rem;
+        }
+
+        .debate-feed {
+            margin-top: 10px;
+            font-size: 0.85rem;
+            color: #38bdf8;
+        }
+
+        /* Summary Modal */
+        #summaryModal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.82);
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            z-index: 100;
+        }
+
+        .modal-box {
+            background: var(--bg-card);
+            border: 1px solid var(--accent);
+            border-radius: 16px;
+            max-width: 460px;
+            width: 100%;
+            padding: 28px 24px;
+            text-align: center;
+        }
+
+        .modal-icon {
+            font-size: 3rem;
+            margin-bottom: 10px;
+        }
+
+        .modal-box h3 {
+            font-size: 1.35rem;
+            margin-bottom: 10px;
+        }
+
+        .modal-box p {
+            color: var(--text-muted);
+            font-size: 0.92rem;
+            margin-bottom: 22px;
+        }
+
+        .modal-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
     </style>
 </head>
 <body>
 
 <div class="container">
     <header>
-        <div class="brand">🎙️ BobStory <span style="font-size:0.75rem; color:var(--text-muted); font-weight:400;">Studio</span></div>
-        <div class="mode-toggle">
-            <button id="btn-mode-stream" class="mode-btn active" onclick="PlayerUI.setMode('stream')">🎧 ฟังเพลิน</button>
-            <button id="btn-mode-detective" class="mode-btn" onclick="PlayerUI.setMode('detective')">🕵️ เจาะลึก</button>
+        <div class="brand" onclick="PlayerUI.openLobby()">
+            <span>🎙️ BobStory</span>
         </div>
+        <button class="btn-menu" onclick="PlayerUI.openLobby()">☰ เลือกแนวเรื่อง</button>
     </header>
 
-    <!-- หน้าแรก: เลือกแนวเรื่อง (Lobby) -->
-    <section id="lobby-view">
-        <div class="flagship-banner" onclick="PlayerUI.startStory('horror', true)">
-            <span class="badge">🔥 เรื่องหลักประจำสัปดาห์</span>
-            <h2 style="font-size:1.25rem; margin-bottom:4px;">คดีปริศนาเรือนกระจกริมคลอง</h2>
-            <p style="font-size:0.85rem; color:var(--text-muted);">6 บท • ความยาว ~20 นาที • ไร้โฆษณาคั่นกลางเรื่อง 100%</p>
+    <!-- 2-Mode Switcher -->
+    <div class="mode-switcher">
+        <button id="btnModeStream" class="mode-btn active" onclick="PlayerUI.setMode('stream')">🎧 ฟังเพลิน</button>
+        <button id="btnModeDetective" class="mode-btn" onclick="PlayerUI.setMode('detective')">🕵️ เจาะลึก & ถกเถียง</button>
+    </div>
+
+    <!-- Genre Selection Lobby -->
+    <section id="genreLobby">
+        <div class="lobby-header">
+            <h2>🎙️ คืนนี้อยากฟังเรื่องแนวไหน?</h2>
+            <p>เลือกบรรยากาศที่ชอบ ระบบจะสุ่มสร้างคดีใหม่ความยาว 6 บทพร้อมภาพประกอบสด</p>
         </div>
 
-        <h3 style="font-size:1rem; margin-bottom:12px; color:var(--text-muted);">เลือกแนวเรื่องที่คุณอยากฟังคืนนี้</h3>
-        <div class="genre-grid" id="genre-list"></div>
+        <div class="flagship-card" onclick="PlayerUI.startFlagship()">
+            <span class="flagship-tag">🔥 เรื่องหลักประจำสัปดาห์</span>
+            <h3>คดีปริศนาคืนพระจันทร์สีเลือด (ฉบับเต็ม 6 บท)</h3>
+            <p style="font-size:0.85rem; color:#cbd5e1; margin-top:4px;">ร่วมสืบสวนและถกเถียงทฤษฎีไปพร้อมกับผู้ฟังทั้งแพลตฟอร์ม</p>
+        </div>
+
+        <div id="genreGrid" class="genre-grid"></div>
     </section>
 
-    <!-- หน้าเครื่องเล่น (Player View) -->
-    <section id="player-view" class="hidden">
-        <div class="top-controls">
-            <button class="btn-outline" onclick="PlayerUI.backToLobby()">☰ เปลี่ยนแนว</button>
-            <span id="episode-indicator" style="font-size:0.85rem; font-weight:700;">บทที่ 1 / 6</span>
-            <button class="btn-outline" id="btn-ambient" onclick="PlayerUI.toggleAmbient()">🌧️ ซาวด์: ปิด</button>
+    <!-- Main Story Player -->
+    <main class="player-card">
+        <div class="canvas-wrap">
+            <canvas id="sceneCanvas"></canvas>
         </div>
 
-        <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
-
-        <!-- โซนเฉพาะโหมดเจาะลึก (Detective Mode) -->
-        <div id="detective-panel" class="detective-panel hidden">
-            <div style="font-size:0.8rem; color:var(--text-muted); display:flex; justify-content:space-between;">
-                <span>📍 เส้นเวลาเหตุการณ์ (กดย้อนฟังได้)</span>
-                <span id="timeline-time">21:30 น.</span>
+        <div class="player-body">
+            <div class="meta-row">
+                <span id="chapterBadge" class="badge">บทที่ 1 / 6</span>
+                <span id="timeBadge" style="color:var(--text-muted);">เวลา 21:30 น.</span>
             </div>
-            <div class="timeline-nodes" id="timeline-nodes"></div>
-            <div id="cast-status-bar" style="font-size:0.8rem; color:#94a3b8; margin-top:6px;"></div>
-        </div>
 
-        <!-- =========================================================================
-             [พื้นที่วางท่อระบบสปอนเซอร์ - STANDBY SLOT]
-             หมายเหตุสำหรับผู้พัฒนา: 
-             กล่องนี้ถูกปิดการแสดงผลไว้ (class="hidden") โดยไฟล์ js/sponsorEngine.js
-             เมื่อต้องการเปิดรับสปอนเซอร์ในอนาคต ไม่ต้องแก้ไขไฟล์ index.html นี้
-             ให้สั่งเปิดใช้งานผ่าน SponsorEngine.setOnlineStatus(true) ในฝั่งระบบได้เลย
-             ========================================================================= -->
-        <div id="sponsor-slot-container" class="hidden"></div>
+            <h1 id="storyTitle">กำลังโหลดเรื่องเล่า...</h1>
 
-        <!-- แถบเลือกมุมมองตัวละคร -->
-        <div class="pov-bar" id="pov-bar"></div>
+            <!-- Sponsor Slot -->
+            <div id="sponsor-slot-container" class="hidden"></div>
 
-        <!-- กล่องเนื้อเรื่องหลัก -->
-        <div class="story-card">
-            <div class="chapter-meta" id="chapter-title">บทที่ 1: จุดเริ่มต้น</div>
-            <div class="story-text" id="story-content">กำลังเตรียมบทเล่าเรื่อง...</div>
-        </div>
+            <!-- Character POV Switcher -->
+            <div id="povBar" class="pov-bar"></div>
 
-        <!-- กระดานถกเถียงทฤษฎี (แสดงเฉพาะโหมดเจาะลึก) -->
-        <div id="debate-panel" class="debate-box hidden">
-            <div style="font-weight:700; font-size:0.95rem;">💬 กระดานถกเถียงทฤษฎี (ส่งค่าน้ำหนักให้ระบบ)</div>
-            <p style="font-size:0.8rem; color:var(--text-muted); margin-top:2px;">คุณคิดว่าใครกุมความลับสำคัญที่สุดในเหตุการณ์นี้?</p>
-            <div id="debate-votes" style="display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;"></div>
-            <div class="debate-input-row">
-                <input type="text" id="debate-input" class="debate-input" placeholder="พิมพ์ข้อสันนิษฐานของคุณ...">
-                <button class="btn-primary" onclick="PlayerUI.submitDebate()">ส่งความเห็น</button>
+            <!-- Story Text -->
+            <div id="storyContent" class="story-content"></div>
+
+            <!-- Controls -->
+            <div class="controls-bar">
+                <div class="audio-group">
+                    <button id="btnSpeak" class="ctrl-btn" onclick="PlayerUI.toggleSpeech()">🔊 ฟังเสียงเล่า</button>
+                    <button id="btnAmbient" class="ctrl-btn" onclick="PlayerUI.toggleAmbient()">🌧️ ซาวด์ฝน</button>
+                    <button id="btnAutoNext" class="ctrl-btn active" onclick="PlayerUI.toggleAutoNext()">🔁 Auto: เปิด</button>
+                </div>
+                <button class="btn-next" onclick="PlayerUI.nextChapter()">บทถัดไป ➔</button>
             </div>
         </div>
+    </main>
+
+    <!-- Detective & Debate Panel (Visible in Detective Mode) -->
+    <section id="detectivePanel">
+        <div class="section-title">🗺️ เส้นทางไทม์ไลน์ (กดจุดเพื่อย้อนเวลา)</div>
+        <div id="timelineTrack" class="timeline-track"></div>
+        <div id="castStatusBadge" class="cast-status"></div>
+
+        <div class="section-title">💬 วงถกเถียงทฤษฎี (ข้อมูลส่งเข้าวิจัยน้ำหนัก AI)</div>
+        <div id="debateOptions" class="vote-options"></div>
+
+        <div class="debate-input-row">
+            <input type="text" id="debateInput" placeholder="พิมพ์ทฤษฎีหรือข้อสังเกตของคุณ...">
+            <button class="btn-next" onclick="PlayerUI.submitDebate()">ส่งความเห็น</button>
+        </div>
+        <div id="debateFeed" class="debate-feed"></div>
     </section>
 </div>
 
-<!-- แถบควบคุมเสียงด้านล่าง -->
-<div class="bottom-bar hidden" id="bottom-bar">
-    <div class="bottom-inner">
-        <button class="btn-outline" id="btn-tts" onclick="PlayerUI.toggleSpeech()">🔊 อ่านเสียง</button>
-        <button class="btn-outline" id="btn-auto" onclick="PlayerUI.toggleAutoPlay()">🔄 Auto: ปิด</button>
-        <button class="btn-primary" id="btn-next" onclick="PlayerUI.nextChapter()">บทถัดไป ➔</button>
+<!-- End of Story Summary Modal -->
+<div id="summaryModal">
+    <div class="modal-box">
+        <div class="modal-icon">🕵️</div>
+        <h3>สรุปผลการสืบสวนของคุณ</h3>
+        <p id="summaryText"></p>
+        <div class="modal-actions">
+            <button class="ctrl-btn" onclick="PlayerUI.copyShareCard()">📋 คัดลอกแชร์ทฤษฎี</button>
+            <button class="btn-next" onclick="PlayerUI.startNewStoryFromModal()">เริ่มเรื่องใหม่ ➔</button>
+        </div>
     </div>
 </div>
 
-<!-- โหลดโมดูลระบบหลักทั้ง 5 ส่วน -->
-<script src="js/worldState.js"></script>
-<script src="js/storyBlueprint.js"></script>
-<script src="js/castManager.js"></script>
-<script src="js/playerUI.js"></script>
-<script src="js/analytics.js"></script>
-
-<!-- =========================================================================
-     [ระบบสปอนเซอร์ช่วงพักหายใจ - REMOTE FEATURE FLAG READY]
-     หมายเหตุ: โหลดสคริปต์เตรียมพร้อมไว้ในระบบ แต่ปิดการทำงานเริ่มต้น (MASTER_ONLINE = false)
-     รองรับการแยกสิทธิ์ผู้ใช้งาน VIP (ไม่แสดงโฆษณา 100%) และผู้ใช้ทั่วไป (แสดงเฉพาะต้น/ท้ายเรื่อง)
-     ========================================================================= -->
-<script src="js/sponsorEngine.js"></script>
+<!-- Load All 7 BobStory Modules in Exact Dependency Order -->
+<script src="BobAnalytics.js"></script>
+<script src="CastManager.js"></script>
+<script src="SponsorEngine.js"></script>
+<script src="StoryBlueprint.js"></script>
+<script src="WorldState.js"></script>
+<script src="SceneCanvas.js"></script>
+<script src="PlayerUI.js"></script>
 
 </body>
 </html>
