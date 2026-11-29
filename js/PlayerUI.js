@@ -419,23 +419,24 @@ btn.classList.toggle('active', autoNext);
 btn.textContent = autoNext ? '🔁 Auto: เปิด' : '🔁 Auto: ปิด';
 }
 }
-function setSleepTimer(minutes) {
-clearTimeout(sleepTimerId);
-document.querySelectorAll('.timer-btn').forEach(b => b.classList.remove('active'));
-const activeBtn = document.getElementById(timer-${minutes});
-if (activeBtn) activeBtn.classList.add('active');
-const statusEl = document.getElementById('timerStatus');
-if (minutes === 0) {
-if (statusEl) statusEl.textContent = '';
-return;
-}
-if (statusEl) statusEl.textContent = จะปิดอัตโนมัติใน ${minutes} นาที;
-sleepTimerId = setTimeout(() => {
-stopSpeech();
-if (isAmbientOn) toggleAmbient();
-if (statusEl) statusEl.textContent = '💤 ปิดระบบตามเวลาแล้ว';
-}, minutes * 60 * 1000);
-}
+    function setSleepTimer(minutes) {
+        clearTimeout(sleepTimerId);
+        document.querySelectorAll('.timer-btn').forEach(b => b.classList.remove('active'));
+        const activeBtn = document.getElementById(`timer-${minutes}`);
+        if (activeBtn) activeBtn.classList.add('active');
+        const statusEl = document.getElementById('timerStatus');
+        if (minutes === 0) {
+            if (statusEl) statusEl.textContent = '';
+            return;
+        }
+        if (statusEl) statusEl.textContent = `จะปิดอัตโนมัติใน ${minutes} นาที`;
+        sleepTimerId = setTimeout(() => {
+            stopSpeech();
+            if (isAmbientOn) toggleAmbient();
+            if (statusEl) statusEl.textContent = '💤 ปิดระบบตามเวลาแล้ว';
+        }, minutes * 60 * 1000);
+    }
+
 window.addEventListener('DOMContentLoaded', init);
 return {
 openLobby, selectGenre, startFlagship, setMode,
