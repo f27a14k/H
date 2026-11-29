@@ -19,9 +19,9 @@ window.BobAnalytics = (function() {
         },
         characterFocus: {
             narrator: 15,
-            ek: 10,
-            lungman: 10,
-            kong: 10
+            c1: 10,
+            c2: 10,
+            c3: 10
         },
         episodeFunnel: {
             1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0
@@ -34,8 +34,8 @@ window.BobAnalytics = (function() {
             {
                 id: 'init-1',
                 genre: 'detective',
-                theory: 'ลุงมั่นจงใจหมุนเข็มนาฬิกาย้อนหลังเพื่อสร้างพยานเท็จ',
-                comment: 'สังเกตจากไทม์ไลน์ตอน 22:30 น. ลุงมั่นหายไปจากห้องโถงพอดี!',
+                theory: 'ผู้ดูแลสถานที่จงใจหมุนเข็มนาฬิกาย้อนหลังเพื่อสร้างพยานเท็จ',
+                comment: 'สังเกตจากไทม์ไลน์ตอน 22:30 น. ตัวละครหายไปจากห้องโถงพอดี!',
                 votes: 14,
                 timestamp: '21:15 น.'
             },
@@ -43,7 +43,7 @@ window.BobAnalytics = (function() {
                 id: 'init-2',
                 genre: 'horror',
                 theory: 'เงาในกระจกไม่ใช่ผี แต่คือวิญญาณเจ้าของบ้านที่ถูกขังไว้',
-                comment: 'ตอนสลับไปฟังมุมมองคุณเอก รู้สึกขนลุกตอนเงายิ้มตอบมาก',
+                comment: 'ตอนสลับไปฟังมุมมองตัวละครที่ 1 รู้สึกขนลุกมาก',
                 votes: 22,
                 timestamp: '22:05 น.'
             }
@@ -187,16 +187,14 @@ window.BobAnalytics = (function() {
         state.modeUsage.detective += 45;
 
         state.characterFocus.narrator += 90;
-        state.characterFocus.kong += 42;
-        state.characterFocus.lungman += 35;
-        state.characterFocus.ek += 28;
+        state.characterFocus.c3 += 42;
+        state.characterFocus.c2 += 35;
+        state.characterFocus.c1 += 28;
 
         incrementWeight('places', 'คฤหาสน์ปิดตายกลางพายุฝน', 28);
         incrementWeight('places', 'บ้านไม้สักเก่าริมคลอง', 24);
         incrementWeight('objects', 'นาฬิกาพกเรือนทองที่เข็มหยุดเดิน', 30);
         incrementWeight('objects', 'กระจกโบราณคลุมผ้าแดง', 25);
-        incrementWeight('twists', 'มีคนจงใจหมุนเข็มนาฬิกาย้อนหลังเพื่อสร้างหลักฐานที่อยู่เท็จ', 35);
-        incrementWeight('twists', 'เจ้าของสถานที่คนก่อนถูกขังวิญญาณไว้ในวัตถุชิ้นนั้น', 29);
 
         saveData();
         return state;
@@ -234,7 +232,7 @@ window.AnalyticsEngine = {
     trackEvent(type, data) {
         if (type === 'genre_select') window.BobAnalytics.trackSessionStart(data.genre, data.elements);
         if (type === 'chapter_complete' || type === 'timeline_jump') window.BobAnalytics.trackEpisode(data.chapter, data.elements);
-        if (type === 'pov_switch') window.BobAnalytics.trackCharacterSwitch(data.pov === 'man' ? 'lungman' : data.pov);
+        if (type === 'pov_switch') window.BobAnalytics.trackCharacterSwitch(data.pov);
         if (type === 'mode_switch') window.BobAnalytics.trackModeSwitch(data.mode);
     },
     trackVote(theory, genre, elements) {

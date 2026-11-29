@@ -1,7 +1,3 @@
-/**
- * BobStory Module: SceneCanvas (Procedural Canvas Scene Art)
- * วาดภาพประกอบบรรยากาศเคลื่อนไหวสดจากโค้ดตามแนวเรื่อง บท และสถานที่
- */
 const SceneCanvas = (() => {
     let canvas = null;
     let ctx = null;
