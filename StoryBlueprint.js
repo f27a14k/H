@@ -66,7 +66,8 @@ return map;
       if (r < weightedList[i].weight) return weightedList[i].item;
       r -= weightedList[i].weight;
     }
-    return items[0];
+    
+    return items.at(0);
   }
 
 generateWeightedStory(genreId, isFlagship, usedSeeds) {
