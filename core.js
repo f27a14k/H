@@ -1,6 +1,8 @@
 var taps = 0, tapT = null;
 function tapHeader() {
-  taps++; if (tapT) clearTimeout(tapT); tapT = setTimeout(function() { taps = 0; }, 800);
+  taps++;
+  if (tapT) clearTimeout(tapT);
+  tapT = setTimeout(function() { taps = 0; }, 800);
   if (taps >= 3) { taps = 0; setXray(!app.xray); }
 }
 function setXray(show) {
@@ -8,11 +10,23 @@ function setXray(show) {
   document.getElementById("topRightArea").style.display = show ? "block" : "none";
   document.getElementById("topControls").style.display = show ? "block" : "none";
   document.getElementById("bottomTools").style.display = show ? "block" : "none";
-  var d1 = document.getElementsByClassName("xray-detail"); for (var i = 0; i < d1.length; i++) d1[i].style.display = show ? "block" : "none";
-  var d2 = document.getElementsByClassName("rlhf-row"); for (var j = 0; j < d2.length; j++) d2[j].style.display = show ? "block" : "none";
-  if (show) { document.getElementById("inName").value = app.id.name; document.getElementById("inRole").value = app.id.role; document.getElementById("inCreator").value = app.id.creator; }
-  var box = document.getElementById("chatScroll"); if (box) box.scrollTop = box.scrollHeight;
+  var d1 = document.getElementsByClassName("xray-detail");
+  for (var i = 0; i < d1.length; i++) d1[i].style.display = show ? "block" : "none";
+  var d2 = document.getElementsByClassName("rlhf-row");
+  for (var j = 0; j < d2.length; j++) d2[j].style.display = show ? "block" : "none";
+  if (show) {
+    document.getElementById("inName").value = app.id.name;
+    document.getElementById("inRole").value = app.id.role;
+    document.getElementById("inCreator").value = app.id.creator;
+  }
+  var box = document.getElementById("chatScroll");
+  if (box) box.scrollTop = box.scrollHeight;
 }
+function saveStorage() {
+  try { localStorage.setItem("minigpt_v17_0_data", JSON.stringify({ id: app.id, mem: app.mem, wMem: app.wMem, wRlhf: app.wRlhf, wSelf: app.wSelf })); } catch (e) {}
+  refreshTopUI();
+}
+
 function saveStorage() {
   try { localStorage.setItem("minigpt_v17_0_data", JSON.stringify({ id: app.id, mem: app.mem, wMem: app.wMem, wRlhf: app.wRlhf, wSelf: app.wSelf })); } catch (e) {}
   refreshTopUI();
