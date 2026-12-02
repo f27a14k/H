@@ -14,7 +14,7 @@ function stripPolite(str) {
 }
 
 function tokenize(text) {
-  var clean = text.toLowerCase().replace(/[^฀-๿a-z0-9\s]/g, " ");
+  var clean = text.toLowerCase().replace(/[^\u0E00-\u0E7Fa-z0-9\s]/g, " ");
   var parts = clean.split(/\s+/);
   var tokens = [];
   for (var p = 0; p < parts.length; p++) {
@@ -60,11 +60,11 @@ function extractKeywords(text) {
 }
 
 function learnNewWords(text) {
-  var raw = text.replace(/[^฀-๿\s]/g, " ").split(/\s+/);
+  var raw = text.replace(/[^\u0E00-\u0E7F\s]/g, " ").split(/\s+/);
   var added = false;
   for (var i = 0; i < raw.length; i++) {
     var w = raw[i].trim();
-    if (w.length >= 3 && w.length <= 12 && STOP_WORDS.indexOf(w) === -1 && DICT.indexOf(w) === -1) {
+    if (w.length >= 3 && w.length <= 10 && STOP_WORDS.indexOf(w) === -1 && DICT.indexOf(w) === -1) {
       DICT.push(w);
       added = true;
     }
@@ -142,4 +142,5 @@ function generateTrigramSentence(seedKws, topMemText, lenLv) {
   var limit = lenLv === 1 ? 6 : (lenLv === 2 ? 12 : 20);
   var out = words.slice(0, Math.min(limit, words.length));
   return out.join("");
-}
+  }
+  
