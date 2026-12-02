@@ -98,7 +98,13 @@
     </td>
   </tr>
 </table>
-
+<script>
+  
+window.onerror = function(msg, url, line) {
+  alert("พบจุดผิดพลาด: " + msg + "\nไฟล์: " + url + "\nบรรทัดที่: " + line);
+};
+</script>
+  
 <script src="data.js"></script>
 <script src="nlp.js?"></script>
 <script src="core.js"></script>
