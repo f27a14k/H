@@ -305,7 +305,6 @@ function importBrain() {
     }
   } catch (e) { alert("รูปแบบ JSON ไม่ถูกต้องครับ"); }
 }
-}}
 var txtEl = document.getElementById("txtInput");
 if (txtEl) {
   txtEl.addEventListener("keydown", function(e) {
@@ -314,5 +313,5 @@ if (txtEl) {
 }
 
 loadStorage();
-addBotMsg("สวัสดีครับ ผมคือ Mini-GPT V17.0 พร้อมคุยโต้ตอบและเรียนรู้ข้อมูลใหม่จากคุณแล้วครับ", "ระบบ V17.0 พร้อมใช้งาน", "[128 Slots Ready]", [], "");
+addBotMsg("สวัสดีครับ ผมคือ Mini-GPT V17.0 พร้อมคุยโต้ตอบและเรียนรู้ข้อมูลใหม่จากคุณแล้วครับ", "ระบบ V17.0 พร้อมใช้งาน", "[128 Slots Ready]", [], ""); }
   
