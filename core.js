@@ -186,6 +186,7 @@ function runConversationalLoop(input) {
   app.botCtx = extractKeywords(coreS).slice(0, 3); refreshTopUI();
   return { text: bridgeStr + coreS + endI.word + askStr2, line1: "เจตนา: " + act + " | สอดคล้อง: " + align + "%" + sTag, line2: meta2 + " | " + endI.tag, pairs: uPairs, memKey: top3[0].text };
         }
+}
                 function handleSend() {
   var inp = document.getElementById("txtInput"), val = inp.value.trim(); if (!val) return;
   inp.value = ""; addUserMsg(val); var res = runConversationalLoop(val); addBotMsg(res.text, res.line1, res.line2, res.pairs, res.memKey);
@@ -312,7 +313,6 @@ if (txtEl) {
     if (e.key === "Enter") { e.preventDefault(); handleSend(); }
   });
 }
-}}
 loadStorage();
 addBotMsg("สวัสดีครับ ผมคือ Mini-GPT V17.0 พร้อมคุยโต้ตอบและเรียนรู้ข้อมูลใหม่จากคุณแล้วครับ", "ระบบ V17.0 พร้อมใช้งาน", "[128 Slots Ready]", [], "");
   
