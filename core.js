@@ -224,14 +224,81 @@ function showBox(id) {
 }
 function hideBoxes() {
   var l = ["boxId", "boxMulti", "boxMem", "boxWeight", "boxJson"];
-  for (var i = 0; i = 0) {
-      if (obj.id) app.id = obj.id; app.mem = [];
-      for (var i = 0; i < Math.min(obj.mem.length, app.maxMem); i++) { var item = obj.mem[i]; if (typeof item === "string") addMemoryItem(item, true); else if (item && item.text) addMemoryItem(item.text, item.isUser); }
-      app.wMem = obj.wMem || {}; app.wRlhf = obj.wRlhf || {}; app.wSelf = obj.wSelf || {}; saveStorage(); hideBoxes();
-      addBotMsg("นำเข้าสมองสำเร็จ (" + app.mem.length + "/" + app.maxMem + " ช่อง) พร้อมใช้งานครับ", "นำเข้า JSON", "[JSON Imported]", [], "");
+  for (var i = 0; i < l.length; i++) {
+    var el = document.getElementById(l[i]);
+    if (el) el.style.display = "none";
+  }
+}
+
+function saveId() {
+  app.id.name = document.getElementById("inName").value.trim() || "Mini-GPT V17.0";
+  app.id.role = document.getElementById("inRole").value.trim() || "เพื่อนคู่คิดสนทนาโต้ตอบอัจฉริยะ";
+  app.id.creator = document.getElementById("inCreator").value.trim() || "คุณ";
+  saveStorage();
+  hideBoxes();
+  addBotMsg("อัปเดตตัวตนใหม่เรียบร้อยครับ ผมชื่อ " + app.id.name, "ตั้งค่าตัวตน", "[Identity Updated]", [], "");
+}
+
+function saveMulti() {
+  var raw = document.getElementById("inMulti").value.trim();
+  if (!raw) return;
+  var lines = raw.split("\n"), cnt = 0;
+  for (var i = 0; i < lines.length; i++) {
+    if (addMemoryItem(lines[i], true)) cnt++;
+  }
+  saveStorage();
+  document.getElementById("inMulti").value = "";
+  hideBoxes();
+  addBotMsg("บันทึกความรู้ใหม่ " + cnt + " ช่องเรียบร้อยครับ", "ป้อนความรู้หลายบรรทัด", "[Memory +" + cnt + "]", [], "");
+}
+
+function wipeBrain() {
+  app.mem = []; app.wMem = {}; app.wRlhf = {}; app.wSelf = {};
+  saveStorage();
+  addBotMsg("ล้างข้อมูลในสมองทั้งหมดเรียบร้อยครับ", "ล้างสมอง", "[Memory Wiped]", [], "");
+}
+
+function restoreDefault() {
+  app.mem = [];
+  for (var i = 0; i < BASE_MEM.length; i++) app.mem.push({ text: stripPolite(BASE_MEM[i]), isUser: false });
+  app.wMem = {}; app.wRlhf = {}; app.wSelf = {};
+  saveStorage();
+  showBox("boxMem");
+}
+
+function exportBrain() {
+  showBox("boxJson");
+  document.getElementById("inJson").value = JSON.stringify({ id: app.id, mem: app.mem, wMem: app.wMem, wRlhf: app.wRlhf, wSelf: app.wSelf }, null, 2);
+}
+
+function importBrain() {
+  var raw = document.getElementById("inJson").value.trim();
+  if (!raw) return;
+  try {
+    var obj = JSON.parse(raw);
+    if (obj && obj.mem) {
+      if (obj.id) app.id = obj.id;
+      app.mem = [];
+      for (var i = 0; i < Math.min(obj.mem.length, app.maxMem); i++) {
+        var item = obj.mem[i];
+        if (typeof item === "string") addMemoryItem(item, true);
+        else if (item && item.text) addMemoryItem(item.text, item.isUser);
+      }
+      app.wMem = obj.wMem || {}; app.wRlhf = obj.wRlhf || {}; app.wSelf = obj.wSelf || {};
+      saveStorage();
+      hideBoxes();
+      addBotMsg("นำเข้าสมองสำเร็จ (" + app.mem.length + "/" + app.maxMem + " ช่อง)", "นำเข้า JSON", "[JSON Imported]", [], "");
     }
   } catch (e) { alert("รูปแบบ JSON ไม่ถูกต้องครับ"); }
 }
-var txtEl = document.getElementById("txtInput"); if (txtEl) { txtEl.addEventListener("keydown", function(e) { if (e.key === "Enter") { e.preventDefault(); handleSend(); } }); }
+
+var txtEl = document.getElementById("txtInput");
+if (txtEl) {
+  txtEl.addEventListener("keydown", function(e) {
+    if (e.key === "Enter") { e.preventDefault(); handleSend(); }
+  });
+}
+
 loadStorage();
-addBotMsg("สวัสดีครับ ผมคือ Mini-GPT V17.0 พร้อมคุยโต้ตอบและเรียนรู้ข้อมูลใหม่จากคุณแล้วครับ", "ระบบ V17.0 พร้อมใช้งาน | สอดคล้อง: 100%", "[128 Slots + Smart Priority + Math]", [], "");
+addBotMsg("สวัสดีครับ ผมคือ Mini-GPT V17.0 พร้อมคุยโต้ตอบและเรียนรู้ข้อมูลใหม่จากคุณแล้วครับ", "ระบบ V17.0 พร้อมใช้งาน", "[128 Slots Ready]", [], "");
+  
