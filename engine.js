@@ -140,10 +140,48 @@ function runConversationalLoop(input) {
 }
 
 function handleSend() { var inp = document.getElementById("txtInput"), val = inp.value.trim(); if (!val) return; inp.value = ""; addUserMsg(val); var res = runConversationalLoop(val); addBotMsg(res.text, res.line1, res.line2, res.pairs); }
-function addUserMsg(txt) { var box = document.getElementById("chatScroll"), row = document.createElement("div"); row.className = "row-msg"; var b = document.createElement("div"); b.className = "bubble-user"; b.textContent = txt; row.appendChild(b); box.appendChild(row); box.scrollTop = box.scrollHeight; }
-function addBotMsg(txt, l1, l2, pairs) {
-  var box = document.getElementById("chatScroll"), row = document.createElement("div"); row.className = "row-msg";
-document.getElementById("inJson").value = JSON.stringify({ id: app.id, mem: app.mem, wRlhf: app.wRlhf, wSelf: app.wSelf }, null, 2); }
+function addUserMsg(txt) { var box = document.getElementById("chatScroll"), row = document.createElement("div"); row.className = "row-msg"; var b = document.createElement("div"); b.className = "bubble-user"; b.textContent = txt; row.appendChild(b); box.appendChild(row);  box.scrollTop = box.scrollHeight;
+}
+function applyPairRlhf(pairs, d, btn) {
+  for (var i = 0; i < pairs.length; i++) {
+    app.wRlhf[pairs[i]] = Math.max(-5.0, Math.min(5.0, Math.round(((app.wRlhf[pairs[i]] || 0) + d) * 10) / 10));
+  }
+  saveStorage();
+  btn.textContent = (d > 0 ? "👍 บันทึก +1 เวทแล้ว" : "👎 ปรับลด -1 เวทแล้ว");
+}
+function onSlide() {
+  app.auto = false;
+  var b = document.getElementById("btnAuto");
+  b.textContent = "Auto-Tune: OFF"; b.className = "pill-btn";
+  app.lenLv = parseInt(document.getElementById("sldLen").value, 10);
+  app.bias = parseInt(document.getElementById("sldBias").value, 10);
+  app.focus = parseInt(document.getElementById("sldFocus").value, 10);
+  document.getElementById("valLen").innerHTML = "Lv." + app.lenLv;
+  document.getElementById("valBias").innerHTML = app.bias + "%";
+  document.getElementById("valFocus").innerHTML = app.focus + "%";
+}
+function toggleAuto() { app.auto = !app.auto; var b = document.getElementById("btnAuto"); b.textContent = "Auto-Tune: " + (app.auto ? "ON" : "OFF"); b.className = "pill-btn" + (app.auto ? " on" : ""); }
+function toggleAsk() { app.askBack = !app.askBack; var b = document.getElementById("btnAsk"); b.textContent = "ถามกลับชวนคุย: " + (app.askBack ? "ON" : "OFF"); b.className = "pill-btn" + (app.askBack ? " on" : ""); }
+function toggleGenMode() { app.wordMode = !app.wordMode; var b = document.getElementById("btnMode"); b.textContent = "โหมดคิด: " + (app.wordMode ? "แต่งทีละคำ" : "ดึงความจำตรง"); b.className = "pill-btn" + (app.wordMode ? " on" : ""); }
+function resetTopic() { app.userCtx = []; app.botCtx = []; app.recent = []; refreshTopUI(); }
+  function showBox(id) {
+  hideBoxes(); document.getElementById(id).style.display = "block";
+  if (id === "boxMem") {
+    var h = ""; for (var i = 0; i < app.mem.length; i++) h += "<div><b>#" + (i + 1) + "</b> " + app.mem[i] + "</div>";
+    document.getElementById("listMem").innerHTML = h || "ว่างเปล่า (0/64)";
+  } else if (id === "boxWeight") {
+    var keys = Object.keys(app.wRlhf), sk = Object.keys(app.wSelf);
+    for (var s = 0; s < sk.length; s++) { if (keys.indexOf(sk[s]) === -1) keys.push(sk[s]); }
+    keys.sort(function(a, b) { return ((app.wRlhf[b] || 0) + (app.wSelf[b] || 0)) - ((app.wRlhf[a] || 0) + (app.wSelf[a] || 0)); });
+    var wh = ""; for (var j = 0; j < Math.min(keys.length, 15); j++) { var k = keys[j], uV = app.wRlhf[k] || 0, sV = app.wSelf[k] || 0; wh += "<div><b>" + replaceAllStr(k, "|", " -> ") + "</b> : User=" + (uV >= 0 ? "+" + uV : uV) + " | Self=+" + sV + "</div>"; }
+    document.getElementById("listWeight").innerHTML = wh || "ยังไม่มีคะแนนเวท";
+  }
+}
+function hideBoxes() { var l = ["boxId", "boxMulti", "boxMem", "boxWeight", "boxJson"]; for (var i = 0; i  2) { if (app.mem.length >= 64) app.mem.shift(); app.mem.push(clean); learnNewWords(clean); cnt++; } } saveStorage(); document.getElementById("inMulti").value = ""; hideBoxes(); addBotMsg("บันทึกความรู้ใหม่ " + cnt + " ช่องเรียบร้อยครับ", "ป้อนความรู้หลายบรรทัด", "[Memory +" + cnt + "]", []); }
+function wipeBrain() { app.mem = []; app.wRlhf = {}; app.wSelf = {}; saveStorage(); addBotMsg("ล้างข้อมูลในสมองทั้งหมดเหลือ 0/64 ช่องเรียบร้อยครับ", "ล้างสมอง", "[Memory Wiped]", []); }
+function restoreDefault() { app.mem = []; for (var i = 0; i < BASE_MEM.length; i++) app.mem.push(stripPolite(BASE_MEM[i])); app.wRlhf = {}; app.wSelf = {}; saveStorage(); showBox("boxMem"); }
+function exportBrain() { showBox("boxJson"); document.getElementById("inJson").value = JSON.stringify({ id: app.id, mem: app.mem, wRlhf: app.wRlhf, wSelf: app.wSelf }, null, 2); }
 function importBrain() { var raw = document.getElementById("inJson").value.trim(); if (!raw) return; try { var obj = JSON.parse(raw); if (obj && obj.mem && obj.mem.length >= 0) { if (obj.id) app.id = obj.id; app.mem = []; for (var i = 0; i < Math.min(obj.mem.length, 64); i++) { var c = stripPolite(obj.mem[i]); app.mem.push(c); learnNewWords(c); } app.wRlhf = obj.wRlhf || {}; app.wSelf = obj.wSelf || {}; saveStorage(); hideBoxes(); addBotMsg("นำเข้าสมองสำเร็จ (" + app.mem.length + "/64 ช่อง) พร้อมใช้งานครับ", "นำเข้า JSON", "[JSON Imported]", []); } } catch (e) { alert("รูปแบบ JSON ไม่ถูกต้องครับ"); } }
 loadStorage();
 addBotMsg("สวัสดีครับ ผมคือ Mini-GPT V16.0 (Conversational Loop) พร้อมรับลูกและคุยโต้ตอบเป็นเพื่อนคุณแล้วครับ", "ระบบเริ่มต้นพร้อมใช้งาน | สอดคล้อง: 100%", "[4-Step Loop + Top-3 Memory]", []);
+                     
