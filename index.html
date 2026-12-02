@@ -1,121 +1,167 @@
 <!DOCTYPE html>
 <html lang="th">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Mini-GPT V17.0 Modular</title>
-  <link rel="stylesheet" href="style.css?v=17">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mini-GPT V17.0</title>
+<style>
+body{margin:0;font-family:sans-serif;background:#f1f5f9;display:flex;flex-direction:column;height:100vh}
+.top{background:#0f172a;color:#fff;padding:10px 14px;display:flex;justify-content:space-between;align-items:center}
+.btn-x{background:#334155;color:#fff;border:none;padding:5px 10px;border-radius:6px;cursor:pointer;font-size:12px}
+.xray{background:#1e293b;color:#e2e8f0;padding:10px;display:none;font-size:13px;border-bottom:1px solid #334155}
+.xray button{margin:3px 2px;padding:4px 8px;border-radius:4px;border:none;cursor:pointer;background:#3b82f6;color:#fff;font-size:12px}
+.chat{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px}
+.msg-u{align-self:flex-end;background:#2563eb;color:#fff;padding:8px 12px;border-radius:12px 12px 2px 12px;max-width:80%}
+.msg-b{align-self:flex-start;background:#fff;color:#1e293b;padding:8px 12px;border-radius:12px 12px 12px 2px;max-width:80%;box-shadow:0 1px 2px rgba(0,0,0,.1)}
+.meta{font-size:11px;color:#64748b;margin-top:4px;display:none}
+.bar{background:#fff;padding:8px;display:flex;gap:6px;border-top:1px solid #cbd5e1}
+.bar input{flex:1;padding:8px 12px;border:1px solid #cbd5e1;border-radius:20px;outline:none;font-size:15px}
+.bar button{background:#2563eb;color:#fff;border:none;padding:8px 16px;border-radius:20px;font-weight:bold;cursor:pointer}
+.box{background:#0f172a;padding:8px;margin-top:6px;border-radius:6px;display:none}
+.box textarea,.box input{width:96%;margin-bottom:5px;padding:5px;border-radius:4px;border:none}
+</style>
 </head>
 <body>
-
-<table class="layout">
-  <tr>
-    <td class="top-bar">
-      <span class="dot-online"></span>
-      <span class="app-name" onclick="tapHeader()">Mini-GPT V17.0</span>
-      <div class="top-right" id="topRightArea">
-        <span class="mem-pill" id="memCountBadge">ความจำ 32/128</span>
-        <button class="btn-hide" onclick="setXray(false)">ซ่อนเบื้องหลัง</button>
-      </div>
-    </td>
-  </tr>
-
-  <tr>
-    <td class="xray-top">
-      <div id="topControls">
-        <div class="slider-line">ระดับขยายคิด: <span class="slider-val" id="valLen">Lv.2</span><input type="range" id="sldLen" min="1" max="3" value="2" oninput="onSlide()"></div>
-        <div class="slider-line">เน้นเชื่อรางวัล (RLHF Bias): <span class="slider-val" id="valBias">50%</span><input type="range" id="sldBias" min="0" max="100" value="50" oninput="onSlide()"></div>
-        <div class="slider-line">ล็อกเกาะติดหัวข้อ (Context Focus): <span class="slider-val" id="valFocus">60%</span><input type="range" id="sldFocus" min="0" max="100" value="60" oninput="onSlide()"></div>
-        <div class="pill-row">
-          <button class="pill-btn on" id="btnAuto" onclick="toggleAuto()">Auto-Tune: ON</button>
-          <button class="pill-btn on" id="btnAsk" onclick="toggleAsk()">ถามกลับชวนคุย: ON</button>
-          <button class="pill-btn" id="btnMode" onclick="toggleGenMode()">โหมดคิด: ดึงความจำตรง</button>
-          <button class="pill-btn" id="btnTopic" onclick="resetTopic()">บริบท: ว่าง</button>
-        </div>
-      </div>
-    </td>
-  </tr>
-
-  <tr>
-    <td class="chat-area">
-      <div id="chatScroll"></div>
-    </td>
-  </tr>
-
-  <tr>
-    <td class="xray-bottom">
-      <div id="bottomTools">
-        <button class="tool-btn" onclick="showBox('boxId')">ตั้งค่าตัวตน</button>
-        <button class="tool-btn" onclick="showBox('boxMulti')">ป้อนความรู้หลายบรรทัด</button>
-        <button class="tool-btn" onclick="showBox('boxMem')">ดูความจำ</button>
-        <button class="tool-btn" onclick="showBox('boxWeight')">ดูค่าเวท</button>
-        <button class="tool-btn" onclick="exportBrain()">ส่งออกสมอง</button>
-        <button class="tool-btn" onclick="showBox('boxJson')">นำเข้าสมอง</button>
-        <button class="tool-btn" onclick="wipeBrain()">ล้างสมอง</button>
-
-        <div class="modal-box" id="boxId">
-          <input type="text" id="inName" placeholder="ชื่อบอท">
-          <input type="text" id="inRole" placeholder="บทบาท">
-          <input type="text" id="inCreator" placeholder="ผู้สร้าง">
-          <button class="btn-ok" onclick="saveId()">บันทึก</button>
-          <button class="btn-cancel" onclick="hideBoxes()">ปิด</button>
-        </div>
-
-        <div class="modal-box" id="boxMulti">
-          <textarea id="inMulti" rows="3" placeholder="พิมพ์ความรู้ใหม่ทีละบรรทัด..."></textarea>
-          <button class="btn-ok" onclick="saveMulti()">บันทึกเข้าสมอง</button>
-          <button class="btn-cancel" onclick="hideBoxes()">ปิด</button>
-        </div>
-
-        <div class="modal-box" id="boxMem">
-          <div id="listMem" style="max-height:120px; overflow-y:auto; margin-bottom:6px;"></div>
-          <button class="btn-ok" onclick="restoreDefault()">คืนค่าเริ่มต้น</button>
-          <button class="btn-cancel" onclick="hideBoxes()">ปิด</button>
-        </div>
-
-        <div class="modal-box" id="boxWeight">
-          <div id="listWeight" style="max-height:120px; overflow-y:auto; margin-bottom:6px;"></div>
-          <button class="btn-cancel" onclick="hideBoxes()">ปิด</button>
-        </div>
-
-        <div class="modal-box" id="boxJson">
-          <textarea id="inJson" rows="3" placeholder="วางโค้ด JSON ที่นี่..."></textarea>
-          <button class="btn-ok" onclick="importBrain()">นำเข้า</button>
-          <button class="btn-cancel" onclick="hideBoxes()">ปิด</button>
-        </div>
-      </div>
-    </td>
-  </tr>
-
-  <tr>
-    <td class="input-bar">
-      <table class="in-tbl">
-        <tr>
-          <td><input type="text" id="txtInput" placeholder="พิมพ์ข้อความคุยกับบอท..." autocomplete="off"></td>
-          <td style="width:64px;"><button id="btnSend" onclick="handleSend()">ส่ง</button></td>
-        </tr>
-      </table>
-    </td>
-  </tr>
-</table>
+<div class="top">
+  <b>Mini-GPT V17.0</b>
+  <div><span id="mCount" style="font-size:12px;margin-right:8px">32/128</span><button class="btn-x" onclick="toggleXray()">⚙️ ห้องเครื่อง</button></div>
+</div>
+<div class="xray" id="xrayPanel">
+  <div>
+    <button onclick="toggleAsk()" id="bAsk">ถามกลับ: ON</button>
+    <button onclick="showBox('bMulti')">+ สอนความรู้</button>
+    <button onclick="showBox('bMem')">ดูความจำ</button>
+    <button onclick="wipeMem()" style="background:#ef4444">ล้างสมอง</button>
+  </div>
+  <div class="box" id="bMulti">
+    <textarea id="inMulti" rows="3" placeholder="พิมพ์ความรู้ใหม่ทีละบรรทัด..."></textarea>
+    <button onclick="saveMulti()">บันทึก</button> <button onclick="hideBox()" style="background:#64748b">ปิด</button>
+  </div>
+  <div class="box" id="bMem">
+    <div id="memList" style="max-height:100px;overflow-y:auto;font-size:12px;margin-bottom:5px"></div>
+    <button onclick="resetMem()">คืนค่าเริ่มต้น</button> <button onclick="hideBox()" style="background:#64748b">ปิด</button>
+  </div>
+</div>
+<div class="chat" id="chatBox"></div>
+<div class="bar">
+  <input type="text" id="txtIn" placeholder="พิมพ์ข้อความคุยกับบอท..." autocomplete="off">
+  <button onclick="sendMsg()">ส่ง</button>
+</div>
 <script>
-  
-window.onerror = function(msg, url, line) {
-  alert("พบจุดผิดพลาด: " + msg + "\nไฟล์: " + url + "\nบรรทัดที่: " + line);
-};
-</script>
-<script>
-window.onerror = function(msg, url, line) {
-  fetch(url).then(r => r.text()).then(t => {
-    var lines = t.split('\n');
-    var codePreview = lines.slice(Math.max(0, line - 3), line + 2).join('\n');
-    alert("Error: " + msg + "\nบรรทัดที่: " + line + "\n\nโค้ดตรงจุดที่พัง:\n" + codePreview);
+var BASE = [
+  "เช้านี้ถ้ายังง่วงอยู่ ลองดื่มน้ำเย็นๆ สักแก้วหรือบิดขี้เกียจสักหน่อย จะช่วยให้สมองตื่นตัวขึ้นนะครับ",
+  "เรื่องกลางวันนี้กินอะไรดีเป็นคำถามระดับชาติเลยครับ ลองเลือกเมนูง่ายๆ อย่างข้าวไข่เจียวหรือก๋วยเตี๋ยวดูก่อนไหมครับ",
+  "วันจันทร์พลังงานอาจจะยังมาไม่เต็มร้อย ค่อยๆ เริ่มจากงานชิ้นเล็กๆ ที่ง่ายที่สุดก่อนนะครับ",
+  "กาแฟแก้วแรกช่วยปลุกความสดชื่นได้ดีเลยครับ แต่อย่าลืมดื่มน้ำเปล่าตามเยอะๆ ด้วยนะครับ",
+  "ช่วงสิ้นเดือนแบบนี้การประหยัดเป็นเรื่องที่ดีมากครับ เมนูง่ายๆ ทำเองที่บ้านก็อร่อยและช่วยเซฟเงินได้เยอะเลย",
+  "บางทีความขี้เกียจก็เป็นสัญญาณเตือนว่าร่างกายกำลังต้องการพักผ่อน ลองพักเบรกสัก 10 นาทีนะครับ",
+  "ถ้ารู้สึกง่วงหรือสมองตื้อช่วงบ่าย การแอบงีบหลับสัก 15 นาทีจะช่วยรีเฟรชสมองได้เหมือนชาร์จแบตเต็มเลยครับ",
+  "วันศุกร์ตอนเย็นคือเวลาแห่งความสุขที่สุดของสัปดาห์เลยครับ เตรียมวางแผนพักผ่อนให้เต็มที่นะครับ",
+  "เวลาเจอเรื่องปวดหัวในที่ทำงาน ลองสูดหายใจเข้าลึกๆ ช้าๆ สัก 3 ครั้ง แล้วค่อยๆ แก้ปัญหาไปทีละจุดนะครับ",
+  "ถ้าอยากบ่นหรือระบายเรื่องอะไรให้ใครสักคนฟัง พิมพ์มาได้เลยครับ ผมพร้อมรับฟังเต็มที่โดยไม่ตัดสินคุณแน่นอน",
+  "การนอนหลับให้เพียงพอ 7-8 ชั่วโมงเป็นพื้นฐานของสุขภาพที่ดีที่สุดครับ คืนนี้พยายามเข้านอนให้ไวขึ้นอีกนิดนะครับ",
+  "ผมพร้อมนั่งคุยเล่น เป็นที่ปรึกษา และคอยรับฟังคุณได้ทุกเรื่องเลยครับ วันนี้มีอะไรอยากเล่าให้ฟังไหมครับ"
+];
+var SYN = [
+  ["เครียด","กังวล","ปวดหัว","เหนื่อย","ท้อ","หมดไฟ"],
+  ["กิน","หิว","อาหาร","ข้าว","กาแฟ","ชาบู","หมูกระทะ"],
+  ["นอน","ง่วง","ตื่น","พักผ่อน","ที่นอน","หลับ"],
+  ["ทำงาน","งาน","วันจันทร์","วันศุกร์","ประชุม","โปรเจกต์"],
+  ["เงิน","เงินเดือน","สิ้นเดือน","ประหยัด","ออมเงิน"]
+];
+var mem = [], xray = false, askOn = true, recent = [];
+function load() {
+  try { var s = localStorage.getItem("mgpt17"); if (s) mem = JSON.parse(s); } catch(e) {}
+  if (!mem || !mem.length) { mem = BASE.map(function(t){ return {t:t, u:false}; }); save(); }
+  upUI();
+}
+function save() {
+  try { localStorage.setItem("mgpt17", JSON.stringify(mem)); } catch(e) {}
+  upUI();
+}
+function upUI() { document.getElementById("mCount").textContent = mem.length + "/128"; }
+function toggleXray() {
+  xray = !xray;
+  document.getElementById("xrayPanel").style.display = xray ? "block" : "none";
+  var m = document.getElementsByClassName("meta");
+  for (var i=0; i<m.length; i++) m[i].style.display = xray ? "block" : "none";
+}
+function toggleAsk() { askOn = !askOn; document.getElementById("bAsk").textContent = "ถามกลับ: " + (askOn ? "ON" : "OFF"); }
+function hideBox() { document.getElementById("bMulti").style.display = "none"; document.getElementById("bMem").style.display = "none"; }
+function showBox(id) {
+  hideBox(); document.getElementById(id).style.display = "block";
+  if (id === "bMem") {
+    document.getElementById("memList").innerHTML = mem.map(function(x, i){
+      return "<div><b>#" + (i+1) + "</b> " + (x.u ? "[ผู้ใช้] " : "") + x.t + "</div>";
+    }).join("") || "ว่างเปล่า";
+  }
+}
+function addMem(txt, isU) {
+  txt = txt.trim(); if (txt.length < 2) return false;
+  if (mem.length >= 128) {
+    var idx = mem.findIndex(function(x){ return !x.u; });
+    if (idx !== -1) mem.splice(idx, 1); else mem.shift();
+  }
+  mem.push({t: txt, u: !!isU}); return true;
+}
+function saveMulti() {
+  var lines = document.getElementById("inMulti").value.split("\n"), c = 0;
+  lines.forEach(function(l){ if (addMem(l, true)) c++; });
+  save(); document.getElementById("inMulti").value = ""; hideBox();
+  botSay("บันทึกความรู้ใหม่ " + c + " ข้อเรียบร้อยครับ", "ระบบความจำ");
+}
+function wipeMem() { mem = []; save(); botSay("ล้างสมองเรียบร้อยครับ", "ระบบความจำ"); }
+function resetMem() { mem = BASE.map(function(t){ return {t:t, u:false}; }); save(); showBox("bMem"); }
+function solveMath(txt) {
+  var m = txt.match(/[\d\(\)\.\s]+[\+\-\*\/][\d\(\)\.\s\+\-\*\/]+/);
+  if (!m) return null;
+  var ex = m[0].replace(/\s+/g, "");
+  if (/[^0-9\+\-\*\/\(\)\.]/.test(ex) || ex.length < 3) return null;
+  try { var r = Function("return (" + ex + ")")(); if (typeof r === "number" && isFinite(r)) return "ผลลัพธ์ของ " + ex + " คือ " + (Math.round(r*10000)/10000) + " ครับ"; } catch(e) {}
+  return null;
+}
+function reply(inp) {
+  var low = inp.toLowerCase();
+  if (low.indexOf("เปิดห้องเครื่อง") !== -1) { if (!xray) toggleXray(); return {t:"เปิดห้องเครื่องแล้วครับ", m:"คำสั่งระบบ"}; }
+  if (low.indexOf("ปิดห้องเครื่อง") !== -1) { if (xray) toggleXray(); return {t:"ปิดห้องเครื่องแล้วครับ", m:"คำสั่งระบบ"}; }
+  var tIdx = inp.indexOf("ฟังนะ");
+  if (tIdx !== -1) {
+    var fact = inp.substring(tIdx + 5).trim();
+    if (addMem(fact, true)) { save(); return {t:"จำเรื่องนี้ลงช่อง #" + mem.length + " เรียบร้อยครับ", m:"บันทึกความจำผู้ใช้"}; }
+  }
+  if (/^(สวัสดี|หวัดดี|ดีครับ|ดีค่ะ|hi|hello)/i.test(inp)) return {t:"สวัสดีครับ มีเรื่องอะไรอยากคุยหรือให้ผมช่วยบอกได้เลยนะครับ", m:"ทักทาย"};
+  var math = solveMath(inp); if (math) return {t:math, m:"คำนวณคณิตศาสตร์"};
+  var kws = [inp];
+  SYN.forEach(function(g){ if (g.some(function(w){ return inp.indexOf(w) !== -1; })) kws = kws.concat(g); });
+  var best = null, bestSc = 0;
+  mem.forEach(function(item, idx){
+    var sc = 0;
+    kws.forEach(function(k){ if (k.length >= 2 && item.t.indexOf(k) !== -1) sc += 3; });
+    if (sc > 0 && item.u) sc += 5;
+    if (recent.indexOf(item.t) !== -1) sc -= 5;
+    if (sc > bestSc) { bestSc = sc; best = {item:item, idx:idx, sc:sc}; }
   });
-};
+  if (!best) return {t:"เรื่องนี้ผมยังไม่มีข้อมูลเลยครับ ลองพิมพ์ 'ฟังนะ ...' เพื่อสอนเรื่องนี้ให้ผมหน่อยได้ไหมครับ?", m:"ไม่พบข้อมูล (Fallback)"};
+  recent.push(best.item.t); if (recent.length > 3) recent.shift();
+  var extra = (askOn && best.item.t.length < 70) ? " คุณคิดเห็นยังไงบ้างครับ?" : "";
+  return {t: best.item.t + extra, m: "ช่อง #" + (best.idx+1) + (best.item.u ? " [ผู้ใช้]" : " [ระบบ]") + " | คะแนน: " + best.sc};
+}
+function botSay(txt, meta) {
+  var box = document.getElementById("chatBox"), d = document.createElement("div");
+  d.className = "msg-b"; d.textContent = txt;
+  var m = document.createElement("div"); m.className = "meta"; m.style.display = xray ? "block" : "none"; m.textContent = meta;
+  d.appendChild(m); box.appendChild(d); box.scrollTop = box.scrollHeight;
+}
+function sendMsg() {
+  var el = document.getElementById("txtIn"), v = el.value.trim(); if (!v) return;
+  el.value = "";
+  var box = document.getElementById("chatBox"), u = document.createElement("div");
+  u.className = "msg-u"; u.textContent = v; box.appendChild(u);
+  var res = reply(v); botSay(res.t, res.m);
+}
+document.getElementById("txtIn").addEventListener("keydown", function(e){ if (e.key === "Enter") sendMsg(); });
+load();
+botSay("สวัสดีครับ Mini-GPT V17.0 พร้อมใช้งานแล้วครับ (กดปุ่ม ⚙️ ห้องเครื่อง ด้านบนขวาได้ทันที)", "ระบบ V17.0 All-in-One พร้อมทำงาน");
 </script>
-  
-<script src="data.js"></script>
-<script src="nlp.js?"></script>
-<script src="core.js"></script>
 </body>
 </html>
