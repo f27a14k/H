@@ -104,6 +104,15 @@ window.onerror = function(msg, url, line) {
   alert("พบจุดผิดพลาด: " + msg + "\nไฟล์: " + url + "\nบรรทัดที่: " + line);
 };
 </script>
+<script>
+window.onerror = function(msg, url, line) {
+  fetch(url).then(r => r.text()).then(t => {
+    var lines = t.split('\n');
+    var codePreview = lines.slice(Math.max(0, line - 3), line + 2).join('\n');
+    alert("Error: " + msg + "\nบรรทัดที่: " + line + "\n\nโค้ดตรงจุดที่พัง:\n" + codePreview);
+  });
+};
+</script>
   
 <script src="data.js"></script>
 <script src="nlp.js?"></script>
