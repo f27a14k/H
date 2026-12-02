@@ -305,7 +305,7 @@ function importBrain() {
     }
   } catch (e) { alert("รูปแบบ JSON ไม่ถูกต้องครับ"); }
 }
-
+}
 var txtEl = document.getElementById("txtInput");
 if (txtEl) {
   txtEl.addEventListener("keydown", function(e) {
