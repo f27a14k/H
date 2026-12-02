@@ -1,16 +1,26 @@
 * { box-sizing: border-box; }
-body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f1f5f9; color: #1e293b; display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
-.header { background: #0f172a; color: #fff; padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; user-select: none; }
+body { 
+  margin: 0; 
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; 
+  background: #f1f5f9; 
+  color: #1e293b; 
+  display: flex; 
+  flex-direction: column; 
+  height: 100vh; /* สำรองสำหรับเบราว์เซอร์เก่า */
+  height: 100dvh; /* แก้ปัญหาแถบเบราว์เซอร์มือถือบังด้านล่าง */
+  overflow: hidden; 
+}
+.header { background: #0f172a; color: #fff; padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; user-select: none; flex-shrink: 0; }
 .title { font-weight: 700; font-size: 16px; }
 .subtitle { font-size: 11px; color: #94a3b8; margin-top: 2px; }
 .badge { background: #2563eb; color: #fff; font-size: 11px; padding: 3px 8px; border-radius: 12px; font-weight: 600; }
-.controls { background: #1e293b; color: #e2e8f0; padding: 8px 12px; border-bottom: 1px solid #334155; font-size: 12px; }
+.controls { background: #1e293b; color: #e2e8f0; padding: 8px 12px; border-bottom: 1px solid #334155; font-size: 12px; flex-shrink: 0; }
 .ctrl-row { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 6px; }
 .pill-btn { background: #334155; color: #e2e8f0; border: 1px solid #475569; border-radius: 14px; padding: 4px 9px; font-size: 11px; cursor: pointer; }
 .pill-btn.on { background: #2563eb; border-color: #3b82f6; color: #fff; font-weight: 600; }
 .slider-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 11px; }
 .slider-row input[type=range] { width: 65px; accent-color: #3b82f6; }
-.chat-area { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.chat-area { flex: 1; min-height: 0; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
 .msg-row { display: flex; flex-direction: column; max-width: 85%; }
 .msg-row.user { align-self: flex-end; align-items: flex-end; }
 .msg-row.bot { align-self: flex-start; align-items: flex-start; }
@@ -20,7 +30,7 @@ body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Ro
 .xray-detail { font-size: 10px; color: #64748b; margin-top: 4px; background: #e2e8f0; padding: 3px 7px; border-radius: 6px; }
 .rlhf-row { margin-top: 4px; display: flex; gap: 4px; }
 .rlhf-btn { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 4px; font-size: 11px; padding: 2px 6px; cursor: pointer; }
-.bottom-tools { background: #1e293b; color: #fff; padding: 8px 10px; border-top: 1px solid #334155; }
+.bottom-tools { background: #1e293b; color: #fff; padding: 8px 10px; border-top: 1px solid #334155; flex-shrink: 0; max-height: 45dvh; overflow-y: auto; }
 .tool-bar { display: flex; flex-wrap: wrap; gap: 5px; }
 .t-btn { background: #334155; color: #fff; border: none; border-radius: 6px; padding: 5px 8px; font-size: 11px; cursor: pointer; }
 .t-btn.danger { background: #dc2626; }
@@ -31,6 +41,6 @@ body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Ro
 .m-actions { display: flex; gap: 6px; }
 .btn-save { background: #16a34a; color: #fff; border: none; border-radius: 6px; padding: 5px 12px; font-size: 12px; cursor: pointer; }
 .btn-close { background: #475569; color: #fff; border: none; border-radius: 6px; padding: 5px 12px; font-size: 12px; cursor: pointer; }
-.input-bar { background: #fff; padding: 8px 10px; display: flex; gap: 8px; border-top: 1px solid #cbd5e1; }
-.input-bar input { flex: 1; border: 1px solid #cbd5e1; border-radius: 20px; padding: 8px 14px; font-size: 15px; outline: none; }
-.send-btn { background: #2563eb; color: #fff; border: none; border-radius: 20px; padding: 8px 18px; font-weight: 600; font-size: 14px; cursor: pointer; }
+.input-bar { background: #fff; padding: 8px 10px; display: flex; gap: 8px; border-top: 1px solid #cbd5e1; flex-shrink: 0; }
+.input-bar input { flex: 1; min-width: 0; border: 1px solid #cbd5e1; border-radius: 20px; padding: 8px 14px; font-size: 16px; outline: none; }
+.send-btn { background: #2563eb; color: #fff; border: none; border-radius: 20px; padding: 8px 18px; font-weight: 600; font-size: 14px; cursor: pointer; flex-shrink: 0; }
