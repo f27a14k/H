@@ -1,22 +1,25 @@
 <!DOCTYPE html>
 <html lang="th">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Mini-GPT V16.0 Modular</title>
-<link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Mini-GPT V17.0 Modular</title>
+  <link rel="stylesheet" href="style.css?v=17">
 </head>
 <body>
+
 <table class="layout">
   <tr>
     <td class="top-bar">
-      <span class="app-name" onclick="tapHeader()"><span class="dot-online"></span>Mini-GPT V16.0</span>
+      <span class="dot-online"></span>
+      <span class="app-name" onclick="tapHeader()">Mini-GPT V17.0</span>
       <div class="top-right" id="topRightArea">
-        <span class="mem-pill" id="memCountBadge">ความจำ 32/64</span>
+        <span class="mem-pill" id="memCountBadge">ความจำ 32/128</span>
         <button class="btn-hide" onclick="setXray(false)">ซ่อนเบื้องหลัง</button>
       </div>
     </td>
   </tr>
+
   <tr>
     <td class="xray-top">
       <div id="topControls">
@@ -26,46 +29,78 @@
         <div class="pill-row">
           <button class="pill-btn on" id="btnAuto" onclick="toggleAuto()">Auto-Tune: ON</button>
           <button class="pill-btn on" id="btnAsk" onclick="toggleAsk()">ถามกลับชวนคุย: ON</button>
-          <button class="pill-btn on" id="btnMode" onclick="toggleGenMode()">โหมดคิด: แต่งทีละคำ</button>
+          <button class="pill-btn" id="btnMode" onclick="toggleGenMode()">โหมดคิด: ดึงความจำตรง</button>
           <button class="pill-btn" id="btnTopic" onclick="resetTopic()">บริบท: ว่าง</button>
         </div>
       </div>
     </td>
   </tr>
-  <tr><td class="chat-area"><div id="chatScroll"></div></td></tr>
+
+  <tr>
+    <td class="chat-area">
+      <div id="chatScroll"></div>
+    </td>
+  </tr>
+
   <tr>
     <td class="xray-bottom">
       <div id="bottomTools">
-        <div>
-          <button class="tool-btn" onclick="showBox('boxId')">ตั้งค่าตัวตน</button>
-          <button class="tool-btn" onclick="showBox('boxMulti')">ป้อนความรู้หลายบรรทัด</button>
-          <button class="tool-btn" onclick="showBox('boxMem')">ดูความจำ</button>
-          <button class="tool-btn" onclick="showBox('boxWeight')">ดูค่าเวท</button>
-          <button class="tool-btn" onclick="exportBrain()">ส่งออกสมอง</button>
-          <button class="tool-btn" onclick="showBox('boxJson')">นำเข้าสมอง</button>
-          <button class="tool-btn" onclick="wipeBrain()">ล้างสมอง</button>
+        <button class="tool-btn" onclick="showBox('boxId')">ตั้งค่าตัวตน</button>
+        <button class="tool-btn" onclick="showBox('boxMulti')">ป้อนความรู้หลายบรรทัด</button>
+        <button class="tool-btn" onclick="showBox('boxMem')">ดูความจำ</button>
+        <button class="tool-btn" onclick="showBox('boxWeight')">ดูค่าเวท</button>
+        <button class="tool-btn" onclick="exportBrain()">ส่งออกสมอง</button>
+        <button class="tool-btn" onclick="showBox('boxJson')">นำเข้าสมอง</button>
+        <button class="tool-btn" onclick="wipeBrain()">ล้างสมอง</button>
+
+        <div class="modal-box" id="boxId">
+          <input type="text" id="inName" placeholder="ชื่อบอท">
+          <input type="text" id="inRole" placeholder="บทบาท">
+          <input type="text" id="inCreator" placeholder="ผู้สร้าง">
+          <button class="btn-ok" onclick="saveId()">บันทึก</button>
+          <button class="btn-cancel" onclick="hideBoxes()">ปิด</button>
         </div>
-        <div class="modal-box" id="boxId"><input type="text" id="inName" placeholder="ชื่อบอท"><input type="text" id="inRole" placeholder="บทบาทหน้าที่"><input type="text" id="inCreator" placeholder="ผู้สร้าง"><button class="btn-ok" onclick="saveId()">บันทึก</button><button class="btn-cancel" onclick="hideBoxes()">ปิด</button></div>
-        <div class="modal-box" id="boxMulti"><textarea id="inMulti" rows="4" placeholder="วางข้อความความรู้ 1 บรรทัดต่อ 1 ช่อง..."></textarea><button class="btn-ok" onclick="saveMulti()">บันทึกเข้าสมอง</button><button class="btn-cancel" onclick="hideBoxes()">ปิด</button></div>
-        <div class="modal-box" id="boxMem"><div id="listMem" style="max-height:110px; overflow-y:auto; margin-bottom:6px; line-height:1.4;"></div><button class="btn-ok" onclick="restoreDefault()">คืนค่าเริ่มต้น</button><button class="btn-cancel" onclick="hideBoxes()">ปิด</button></div>
-        <div class="modal-box" id="boxWeight"><div id="listWeight" style="max-height:110px; overflow-y:auto; margin-bottom:6px; line-height:1.4;"></div><button class="btn-cancel" onclick="hideBoxes()">ปิด</button></div>
-        <div class="modal-box" id="boxJson"><textarea id="inJson" rows="4" placeholder="วางโค้ด JSON ที่นี่..."></textarea><button class="btn-ok" onclick="importBrain()">นำเข้า</button><button class="btn-cancel" onclick="hideBoxes()">ปิด</button></div>
+
+        <div class="modal-box" id="boxMulti">
+          <textarea id="inMulti" rows="3" placeholder="พิมพ์ความรู้ใหม่ทีละบรรทัด..."></textarea>
+          <button class="btn-ok" onclick="saveMulti()">บันทึกเข้าสมอง</button>
+          <button class="btn-cancel" onclick="hideBoxes()">ปิด</button>
+        </div>
+
+        <div class="modal-box" id="boxMem">
+          <div id="listMem" style="max-height:120px; overflow-y:auto; margin-bottom:6px;"></div>
+          <button class="btn-ok" onclick="restoreDefault()">คืนค่าเริ่มต้น</button>
+          <button class="btn-cancel" onclick="hideBoxes()">ปิด</button>
+        </div>
+
+        <div class="modal-box" id="boxWeight">
+          <div id="listWeight" style="max-height:120px; overflow-y:auto; margin-bottom:6px;"></div>
+          <button class="btn-cancel" onclick="hideBoxes()">ปิด</button>
+        </div>
+
+        <div class="modal-box" id="boxJson">
+          <textarea id="inJson" rows="3" placeholder="วางโค้ด JSON ที่นี่..."></textarea>
+          <button class="btn-ok" onclick="importBrain()">นำเข้า</button>
+          <button class="btn-cancel" onclick="hideBoxes()">ปิด</button>
+        </div>
       </div>
     </td>
   </tr>
+
   <tr>
     <td class="input-bar">
       <table class="in-tbl">
         <tr>
-          <td><input type="text" id="txtInput" placeholder="พิมพ์ข้อความพูดคุยหรือโจทย์คำนวณ..." onkeydown="if(event.keyCode===13) handleSend()"></td>
+          <td><input type="text" id="txtInput" placeholder="พิมพ์ข้อความคุยกับบอท..." autocomplete="off"></td>
           <td style="width:64px;"><button id="btnSend" onclick="handleSend()">ส่ง</button></td>
         </tr>
       </table>
     </td>
   </tr>
 </table>
-<script src="data.js"></script>
-<script src="nlp.js"></script>
-<script src="engine.js"></script>
+
+<script src="data.js?v=17"></script>
+<script src="nlp.js?v=17"></script>
+<script src="core.js?v=17"></script>
 </body>
 </html>
