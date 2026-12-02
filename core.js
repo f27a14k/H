@@ -185,7 +185,7 @@ function runConversationalLoop(input) {
   app.recent.push(top3[0].text); if (app.recent.length > 4) app.recent.shift();
   app.botCtx = extractKeywords(coreS).slice(0, 3); refreshTopUI();
   return { text: bridgeStr + coreS + endI.word + askStr2, line1: "เจตนา: " + act + " | สอดคล้อง: " + align + "%" + sTag, line2: meta2 + " | " + endI.tag, pairs: uPairs, memKey: top3[0].text };
-        
+  }}      
 }
                 function handleSend() {
   var inp = document.getElementById("txtInput"), val = inp.value.trim(); if (!val) return;
