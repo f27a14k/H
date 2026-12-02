@@ -312,6 +312,7 @@ if (txtEl) {
     if (e.key === "Enter") { e.preventDefault(); handleSend(); }
   });
 }
-
+}}
 loadStorage();
 addBotMsg("สวัสดีครับ ผมคือ Mini-GPT V17.0 พร้อมคุยโต้ตอบและเรียนรู้ข้อมูลใหม่จากคุณแล้วครับ", "ระบบ V17.0 พร้อมใช้งาน", "[128 Slots Ready]", [], "");
+  
