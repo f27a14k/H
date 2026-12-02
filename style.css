@@ -1,0 +1,37 @@
+* { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+html, body { width: 100%; height: 100%; background: #ffffff; color: #1e293b; overflow: hidden; }
+table.layout { width: 100%; height: 100%; border-collapse: collapse; table-layout: fixed; }
+td.top-bar { height: 48px; border-bottom: 1px solid #e2e8f0; padding: 0 12px; vertical-align: middle; background: #ffffff; }
+.dot-online { display: inline-block; width: 9px; height: 9px; background: #10b981; border-radius: 50%; margin-right: 6px; }
+.app-name { font-size: 15px; font-weight: 700; color: #0f172a; cursor: pointer; user-select: none; }
+.top-right { float: right; display: none; }
+.mem-pill { background: #f1f5f9; color: #475569; font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 10px; margin-right: 4px; }
+.btn-hide { background: #fee2e2; color: #b91c1c; border: none; font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 10px; cursor: pointer; }
+td.xray-top { height: 1px; background: #f8fafc; border-bottom: 1px solid #e2e8f0; padding: 0; vertical-align: top; }
+#topControls { display: none; padding: 8px 12px; font-size: 11.5px; }
+.slider-line { margin-bottom: 5px; color: #334155; }
+.slider-val { float: right; font-weight: 700; color: #0284c7; }
+.slider-line input { width: 100%; margin-top: 2px; }
+.pill-row { margin-top: 4px; }
+.pill-btn { background: #e2e8f0; color: #334155; border: none; border-radius: 12px; padding: 4px 9px; font-size: 11px; font-weight: 600; margin-right: 4px; margin-bottom: 4px; cursor: pointer; }
+.pill-btn.on { background: #0284c7; color: #ffffff; }
+td.chat-area { vertical-align: top; position: relative; background: #ffffff; }
+#chatScroll { position: absolute; top: 0; bottom: 0; left: 0; right: 0; overflow-y: auto; padding: 12px; }
+.row-msg { margin-bottom: 12px; clear: both; }
+.bubble-user { float: right; background: #2563eb; color: #ffffff; padding: 8px 13px; border-radius: 16px 16px 4px 16px; max-width: 82%; font-size: 14px; line-height: 1.45; word-wrap: break-word; }
+.bot-group { float: left; max-width: 90%; }
+.bubble-bot { background: #f1f5f9; color: #0f172a; padding: 9px 13px; border-radius: 16px 16px 16px 4px; font-size: 14px; line-height: 1.5; word-wrap: break-word; }
+.xray-detail { display: none; font-size: 10.5px; color: #64748b; margin-top: 4px; padding-left: 4px; line-height: 1.35; }
+.rlhf-row { display: none; margin-top: 4px; padding-left: 4px; }
+.btn-rate { background: #ffffff; border: 1px solid #cbd5e1; color: #334155; border-radius: 12px; padding: 2px 9px; font-size: 11px; margin-right: 4px; cursor: pointer; }
+td.xray-bottom { height: 1px; background: #f8fafc; border-top: 1px solid #e2e8f0; padding: 0; vertical-align: bottom; }
+#bottomTools { display: none; padding: 6px 10px; }
+.tool-btn { background: #ffffff; border: 1px solid #cbd5e1; color: #1e293b; border-radius: 6px; padding: 4px 8px; font-size: 11px; margin: 2px; cursor: pointer; }
+.modal-box { display: none; background: #ffffff; border: 1px solid #94a3b8; border-radius: 8px; padding: 8px; margin-top: 6px; font-size: 12px; }
+.modal-box textarea, .modal-box input { width: 100%; border: 1px solid #cbd5e1; border-radius: 4px; padding: 6px; font-size: 12px; margin-bottom: 6px; }
+.btn-ok { background: #0284c7; color: #ffffff; border: none; border-radius: 4px; padding: 5px 10px; font-size: 11px; font-weight: 600; cursor: pointer; }
+.btn-cancel { background: #e2e8f0; color: #334155; border: none; border-radius: 4px; padding: 5px 10px; font-size: 11px; margin-left: 4px; cursor: pointer; }
+td.input-bar { height: 52px; border-top: 1px solid #e2e8f0; padding: 6px 10px; vertical-align: middle; background: #ffffff; }
+table.in-tbl { width: 100%; border-collapse: collapse; }
+#txtInput { width: 100%; height: 36px; border: 1px solid #cbd5e1; border-radius: 18px; padding: 0 14px; font-size: 14px; outline: none; }
+#btnSend { width: 58px; height: 36px; background: #2563eb; color: #ffffff; border: none; border-radius: 18px; font-size: 13px; font-weight: 600; margin-left: 6px; cursor: pointer; }
