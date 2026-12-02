@@ -1,3 +1,21 @@
+var app = {
+  id: { name: "Mini-GPT V17.0", role: "เพื่อนคู่คิดสนทนาโต้ตอบอัจฉริยะ", creator: "คุณ" },
+  maxMem: 128,
+  mem: [],
+  wMem: {},
+  wRlhf: {},
+  wSelf: {},
+  userCtx: [],
+  botCtx: [],
+  recent: [],
+  xray: false,
+  auto: true,
+  askBack: true,
+  wordMode: false,
+  lenLv: 2,
+  bias: 50,
+  focus: 70
+};
 var BASE_MEM = [
   // 1-16: ทักทาย แนะนำตัว และบทสนทนาทั่วไป
   "สวัสดีครับ วันนี้เป็นอย่างไรบ้างครับ มีเรื่องอะไรสนุกๆ หรืออยากให้ผมช่วยเรื่องไหนทักมาคุยกันได้เลยนะครับ",
